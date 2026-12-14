@@ -24,9 +24,17 @@ python -m http.server
 
 or turn on GitHub Pages (Settings → Pages → branch `main`, folder `/`). On the live https link, phones offer "Add to Home screen" / "Install app".
 
+## Accounts and sync (Supabase)
+- Sign up with email and password; your garden syncs to Supabase (EU, Frankfurt) and appears on every device you log in on.
+- First login on a phone uploads only the plants you added yourself, never the sample plants.
+- Photos go to a private storage bucket, one folder per user.
+- Community messages are shared live between signed-in users and expire after 2 or 24 hours.
+- Database setup: run `supabase/schema.sql` (and optionally `supabase/cleanup.sql`) in the Supabase SQL Editor.
+- The key in `index.html` is the public (publishable) key. Never commit the secret / service_role key.
+- Cloud features run only on the live site (github.io) or localhost.
+
 ## Still prototype only
 - Weather and ESP32 sensor readings are simulated.
-- Login, community posts and data are saved only in the browser (localStorage).
 - Photos in `img/` are placeholders. Replace them with licensed photos (e.g. your own, Unsplash or Pexels) before going public.
 
 ## Next steps

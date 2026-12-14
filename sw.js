@@ -1,5 +1,5 @@
 // Tropiq service worker: the app opens offline and installs to the home screen.
-const CACHE = 'tropiq-v2';
+const CACHE = 'tropiq-v3';
 const SHELL = ['./', './index.html', './manifest.webmanifest', './privacy.html', './icons/icon-192.png', './icons/icon-512.png',
   './img/autumn.jpg', './img/bird.jpg', './img/default-plant.jpg', './img/farm.jpg', './img/jungle.jpg',
   './img/learn.jpg', './img/spring.jpg', './img/summer.jpg', './img/winter.jpg'];
@@ -26,7 +26,7 @@ self.addEventListener('fetch', e => {
   }
   // everything else (images, fonts): cache first
   e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => {
-    if (res.ok && (req.url.startsWith(self.location.origin) || req.url.includes('fonts.g'))) {
+    if (res.ok && (req.url.startsWith(self.location.origin) || (req.url.includes('fonts.g')||req.url.includes('cdn.jsdelivr.net')))) {
       const copy = res.clone();
       caches.open(CACHE).then(c => c.put(req, copy));
     }

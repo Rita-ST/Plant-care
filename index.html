@@ -266,7 +266,7 @@ select option{background:#0e2b22}
     <div class="row"><select id="wallTtl" aria-label="Disappears after"></select><button class="btn" type="submit">Post</button></div>
     <div class="note" id="ttlNote"></div>
   </form>
-  <div class="note" style="margin-bottom:10px">Sample messages</div>
+  <div class="note" id="wallNote" style="margin-bottom:10px">Sample messages</div>
   <div class="msgs" id="wall"></div>
   <div class="lock"><h3>Friends and groups</h3><p style="margin:6px 0 12px">Add friends, share plant journals and run a group for your street, school or farm. Coming soon.</p></div>
 </section>
@@ -294,8 +294,8 @@ select option{background:#0e2b22}
   <div class="pane glass" id="acct"></div>
   <div class="pane glass"><h3>Background</h3><div class="gal" id="gal"></div><p class="note" style="margin:10px 0 0">"Follow the season" changes the photo by itself through the year.</p></div>
   <div class="pane glass"><h3>Climate</h3><p class="note" id="climNow" style="margin:-4px 0 12px"></p><button class="btn ghost" type="button" data-clim>Change climate</button></div>
-  <div class="pane glass"><h3>Free during launch</h3><p style="margin:-4px 0 10px">Every feature is free while Tropiq is new: unlimited plants and cuttings, calendar, diagnosis, grow guide, community posts that last up to 24 hours, and vacation mode.</p><p class="note" style="margin:0">Coming later: accounts that sync between phones, reminders while the app is closed, ESP32 sensors and friends and groups.</p></div>
-  <div class="pane glass"><h3>Privacy</h3><p style="margin:-4px 0 10px">Your plants, photos and notes stay in this browser on this device. Nothing is sent to a server yet.</p><a class="btn ghost sm" href="privacy.html" style="text-decoration:none;display:inline-flex;align-items:center">Read the privacy policy</a></div>
+  <div class="pane glass"><h3>Free during launch</h3><p style="margin:-4px 0 10px">Every feature is free while Tropiq is new: unlimited plants and cuttings, calendar, diagnosis, grow guide, community posts that last up to 24 hours, and vacation mode.</p><p class="note" style="margin:0">Coming later: reminders while the app is closed, ESP32 sensors, and friends and groups.</p></div>
+  <div class="pane glass"><h3>Privacy</h3><p style="margin:-4px 0 10px">Without an account, everything stays on this device. With an account, your garden is stored in a secure database in the EU (Frankfurt), visible only to you.</p><a class="btn ghost sm" href="privacy.html" style="text-decoration:none;display:inline-flex;align-items:center">Read the privacy policy</a></div>
 
   <div class="pane glass"><h3>Reminders</h3><p class="note" style="margin:-4px 0 12px">Get a phone notification with today's tasks when you open the app. Reminders that arrive while the app is closed need the backend.</p><button class="btn ghost" type="button" data-notify>Turn on reminders</button></div>
   <button class="btn ghost" type="button" id="reset">Reset demo data</button>
@@ -395,7 +395,7 @@ h3.sh{margin:22px 0 8px;font-size:17px}
 const DAY=864e5,K='tropiq.v4';
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const uid=()=>Math.random().toString(36).slice(2,9);
+const uid=()=>(crypto.randomUUID?crypto.randomUUID():'10000000-1000-4000-8000-100000000000'.replace(/[018]/g,c=>(c^Math.random()*16>>c/4).toString(16)));
 const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
 const dd=(a,b)=>Math.round((sod(b)-sod(a))/DAY);
 const fmt=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
@@ -405,7 +405,7 @@ const cap=s=>s[0].toUpperCase()+s.slice(1);
 // where a plant grows decides its default picture
 const PLACE={indoor:{n:'Indoor',img:'img/jungle.jpg'},pot:{n:'Pot',img:'img/default-plant.jpg'},garden:{n:'Garden',img:'img/spring.jpg'},farm:{n:'Farm',img:'img/farm.jpg'}};
 const ground=p=>p.place==='garden'||p.place==='farm';
-const photo=p=>(p&&p.photo)||PLACE[(p&&p.place)||'pot'].img;
+const photo=p=>(p&&(p.photo||p.photoUrl))||PLACE[(p&&p.place)||'pot'].img;
 
 const SP={
  monstera:{n:'Monstera',l:'Monstera deliciosa',days:9,feed:30,dry:'the top 5 cm are dry',light:'Bright, indirect',hum:'60%+',temp:'18–30 °C',dryPct:35,tox:'Toxic to cats, dogs and people if chewed (calcium oxalate crystals).',fact:'Splits and holes appear as it matures and gets more light. A moss pole gives bigger leaves.',tender:true,pm:['water','moss','soil'],how:'Cut 1 cm below a node, ideally one with an aerial root. Keep one leaf per cutting.',wk:'2–4 weeks'},
@@ -538,12 +538,12 @@ const WEEDS=[{n:'Blackjack',l:'Bidens pilosa',s:'Yellow-centred flowers and need
 
 function seed(){
  const n=Date.now();
- const pl=(id,sp,o)=>Object.assign({id,sp,name:SP[sp].n,learn:1,docX:1,added:n-60*DAY,pot:17,mat:'plastic',drain:'good',light:'medium',area:10},o);
+ const pl=(id,sp,o)=>Object.assign({id,sp,demo:1,name:SP[sp].n,learn:1,docX:1,added:n-60*DAY,pot:17,mat:'plastic',drain:'good',light:'medium',area:10},o);
  const plants=[pl('p1','monstera',{place:'indoor',pot:24,mat:'terracotta',light:'bright',sensor:true}),pl('p2','pothos',{place:'indoor',pot:14,mat:'glazed',drain:'none'}),pl('p3','snake',{place:'pot',pot:18,light:'low'}),pl('p5','rose',{place:'garden',light:'sun',area:4}),pl('p4','tomato',{place:'pot',pot:30,mat:'fabric',light:'sun'}),pl('p6','maize',{place:'farm',light:'sun',area:200})];
- const ev=[];const E=(d,type,plant,data)=>ev.push({id:uid(),t:n-d*DAY,type,plant,data:data||{}});
+ const ev=[];const E=(d,type,plant,data)=>ev.push({id:uid(),demo:1,t:n-d*DAY,type,plant,data:data||{}});
  plants.forEach(p=>E(60,'PlantAdded',p.id,{name:p.name}));
  E(26,'Watered','p1',{soil:'dry'});E(13,'Watered','p1',{soil:'dry'});E(35,'Fertilized','p1');E(9,'Watered','p2',{soil:'damp'});E(4,'Watered','p2',{soil:'dry'});E(20,'Fertilized','p2');E(21,'Watered','p3',{soil:'dry'});E(5,'Watered','p4',{soil:'dry'});E(2,'Watered','p4',{soil:'dry'});E(9,'Watered','p5',{soil:'dry'});E(6,'Watered','p6',{soil:'dry'});E(16,'Fertilized','p6');
- const props=[{id:'c1',from:'p1',sp:'monstera',m:'water',stage:1,count:2,start:n-12*DAY,chg:n-6*DAY},{id:'c2',from:'p2',sp:'pothos',m:'water',stage:2,count:3,start:n-20*DAY,chg:n-3*DAY}];
+ const props=[{id:'c1',demo:1,from:'p1',sp:'monstera',m:'water',stage:1,count:2,start:n-12*DAY,chg:n-6*DAY},{id:'c2',demo:1,from:'p2',sp:'pothos',m:'water',stage:2,count:3,start:n-20*DAY,chg:n-3*DAY}];
  E(20,'PropagationStarted','p2');E(12,'PropagationStarted','p1');E(8,'WaterChanged','p2');E(3,'WaterChanged','p2');
  ev.sort((a,b)=>a.t-b.t);
  const h=3600e3;
@@ -553,8 +553,10 @@ function seed(){
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||S.v!==4)S=seed();
 S.home=S.home||{heat:'on',ac:false,humid:false,feel:'normal',t:'',h:''};
+if(!S.demoMarked){const ids=['p1','p2','p3','p4','p5','p6','c1','c2'];S.plants.forEach(p=>{if(ids.includes(p.id))p.demo=1});S.props.forEach(c=>{if(ids.includes(c.id))c.demo=1});S.events.forEach(e=>{if(ids.includes(e.plant))e.demo=1});S.demoMarked=1}
 let custom=null;try{custom=localStorage.getItem(K+'.bg')}catch(e){}
-function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Storage full: this change lasts until you close the app')}}
+function saveLocal(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Storage full: this change lasts until you close the app')}}
+function save(){if(user){S.dirty=true;clearTimeout(syncT);syncT=setTimeout(pushAll,1500)}saveLocal()}
 const P=id=>S.plants.find(p=>p.id===id);
 const evOf=(id,type)=>S.events.filter(e=>e.plant===id&&(!type||e.type===type));
 const last=(id,type)=>{const a=evOf(id,type);return a.length?a[a.length-1]:null};
@@ -848,22 +850,108 @@ function growGuide(){
 // community
 const left=ms=>{const m=Math.max(0,Math.round(ms/60e3));return m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`};
 function renderWall(){
- const n=Date.now(),grow=true;S.wall=S.wall.filter(w=>w.exp>n);
+ const n=Date.now(),grow=true,cloud=!!(user&&wallRows);S.wall=S.wall.filter(w=>w.exp>n);
+ const hue=x=>`hsl(${[...String(x)].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%360} 55% 42%)`;
+ const list=cloud?wallRows.filter(r=>Date.parse(r.expires_at)>n).map(r=>({id:r.id,me:r.user_id===user.id,who:r.author,c:hue(r.user_id),t:r.body,exp:Date.parse(r.expires_at)})):S.wall;
+ $('#wallNote').textContent=cloud?(list.length?'Live from growers using Tropiq':''):(CLOUD_OK?'Sample messages. Log in to talk with real growers.':'Sample messages');
  $('#wallTtl').innerHTML=`<option value="2">Disappears in 2 hours</option><option value="24"${grow?' selected':' disabled'}>Disappears in 24 hours${grow?'':' (Grow)'}</option>`;
  $('#ttlNote').textContent='Free during launch: choose 2 or 24 hours.';
- $('#wall').innerHTML=S.wall.map(w=>{const o=Math.max(.5,Math.min(1,(w.exp-n)/(3*3600e3)));return w.me?`<div class="msg me" style="opacity:${o}"><div class="bub"><p>${esc(w.t)}</p><small>You · disappears in ${left(w.exp-n)}</small></div></div>`:`<div class="msg" style="opacity:${o}"><span class="av" style="background:${esc(w.c)}">${esc(w.who[0])}</span><div class="bub glass"><b>${esc(w.who)}</b><p>${esc(w.t)}</p><small>Disappears in ${left(w.exp-n)}</small></div></div>`}).join('')||'<p class="lead">All quiet. Messages disappear on their own.</p>';
+ $('#wall').innerHTML=list.map(w=>{const o=Math.max(.5,Math.min(1,(w.exp-n)/(3*3600e3)));return w.me?`<div class="msg me" style="opacity:${o}"><div class="bub"><p>${esc(w.t)}</p><small>You · disappears in ${left(w.exp-n)}${cloud?` · <button type="button" data-delmsg="${esc(w.id)}" style="border:0;background:none;color:inherit;text-decoration:underline;padding:0;font:inherit;cursor:pointer">delete</button>`:''}</small></div></div>`:`<div class="msg" style="opacity:${o}"><span class="av" style="background:${esc(w.c)}">${esc(w.who[0])}</span><div class="bub glass"><b>${esc(w.who)}</b><p>${esc(w.t)}</p><small>Disappears in ${left(w.exp-n)}</small></div></div>`}).join('')||'<p class="lead">All quiet. Messages disappear on their own.</p>';
 }
 
 // profile
 function renderMe(){
  const E=env();
- $('#meLead').textContent=S.user?`Signed in as ${S.user}.`:"You're trying Tropiq without an account. Everything stays on this phone.";
- $('#acct').innerHTML=S.user?`<h3>Account</h3><p style="margin:0 0 12px">Your plants will sync across devices once the backend is live.</p><button class="btn ghost" type="button" data-logout>Log out</button>`:`<h3>Save your garden</h3><p style="margin:0 0 12px">Accounts that sync your plants between phones are coming soon. For now, everything is saved on this device.</p><button class="btn" type="button" data-login>Log in or sign up</button>`;
+ $('#meLead').textContent=user?`Signed in as ${S.user||user.email}.`:CLOUD_OK?"You're using Tropiq without an account. Everything stays on this phone.":"This is a preview. Accounts and cloud sync work on the live app.";
+ $('#acct').innerHTML=user?`<h3>Account</h3><p style="margin:0 0 4px"><b>${esc(S.user||'')}</b> · ${esc(user.email||'')}</p><p class="note" style="margin:0 0 12px">${S.dirty?'Waiting to sync…':S.lastSync?'Synced '+new Date(S.lastSync).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}):'Syncing…'} · your garden is saved in the cloud and on every phone you log in on.</p><div class="row"><button class="btn ghost sm" type="button" data-syncnow>Sync now</button><button class="btn ghost sm" type="button" data-logout>Log out</button><button class="btn ghost sm" type="button" data-wipe>Delete my data</button></div>`
+ :CLOUD_OK?`<h3>Save your garden</h3><p style="margin:0 0 12px">Create a free account to keep your plants safe in the cloud, use them on any phone, and talk with other growers.</p><div class="row"><button class="btn" type="button" data-login="up">Create account</button><button class="btn ghost" type="button" data-login="in">Log in</button></div>`
+ :`<h3>Accounts</h3><p style="margin:0">Open the live app at <b>rita-st.github.io/Plant-care</b> to create an account and sync your garden.</p>`;
  $('#climNow').textContent=`${cap(E.se)} · ${E.label} · outside ${E.out.t} °C, indoors ${E.in.est?'about '+E.in.t+' °C, '+E.in.h+'% (from your home answers)':E.in.t+' °C, '+E.in.h+'%'}`;
  $('#gal').innerHTML=BGS.map(b=>`<button type="button" data-bg="${b.k}" aria-pressed="${S.bg===b.k}" style="background-image:url('img/${SEASBG[b.k==='auto'?E.se:b.k]}.jpg')"><span>${b.n}</span></button>`).join('')+(custom?`<button type="button" data-bg="custom" aria-pressed="${S.bg==='custom'}" style="background-image:url('${custom}')"><span>Your photo</span></button>`:'')+`<label for="bgUp">+ Upload your own<input id="bgUp" type="file" accept="image/*" hidden></label>`;
-
+ $('#reset').hidden=!!user;
 }
-function loginSheet(){openSheet(head('Log in')+`<form class="form" id="logF" style="margin:0;padding-top:0"><label>Your name<input id="lgN" required maxlength="24" autocomplete="given-name"></label><label>Email<input id="lgE" type="email" required autocomplete="email"></label><button class="btn" type="submit">Send me a sign-in link</button><p class="note" style="margin:0">Prototype: no email is sent and no account is created. It only shows your name in the app.</p></form>`)}
+function loginSheet(mode){
+ if(!CLOUD_OK||!sb){openSheet(head('Accounts')+`<div class="sin"><p style="margin-top:0">${CLOUD_OK?'Could not reach the account service. Check your internet connection and try again.':'Accounts work on the live app. Open <b>rita-st.github.io/Plant-care</b> to sign up.'}</p></div>`);return}
+ const up=mode==='up';
+ openSheet(head(up?'Create account':'Log in')+`<form class="form" id="logF" data-mode="${up?'up':'in'}" style="margin:0;padding-top:0">${up?'<label>Your name<input id="lgN" required maxlength="40" autocomplete="given-name"></label>':''}<label>Email<input id="lgE" type="email" required autocomplete="email"></label><label>Password<input id="lgP" type="password" required minlength="6" autocomplete="${up?'new-password':'current-password'}"></label><p class="note" id="lgMsg" style="margin:0" role="status"></p><button class="btn" type="submit">${up?'Create account':'Log in'}</button><div class="row" style="justify-content:space-between"><button class="btn ghost sm" type="button" data-login="${up?'in':'up'}">${up?'I already have an account':'Create an account instead'}</button>${up?'':'<button class="btn ghost sm" type="button" data-forgot>Forgot password?</button>'}</div><p class="note" style="margin:0">By signing up you agree to the <a href="privacy.html" style="color:var(--lime2)">privacy policy</a>.</p></form>`);
+}
+function newPassSheet(){openSheet(head('Choose a new password')+`<form class="form" id="npF" style="margin:0;padding-top:0"><label>New password<input id="npP" type="password" required minlength="6" autocomplete="new-password"></label><p class="note" id="npMsg" style="margin:0" role="status"></p><button class="btn" type="submit">Save password</button></form>`)}
+
+// ---------- cloud (Supabase): accounts, sync, photos, community ----------
+const SB_URL='https://ilqxerrhtppwdkfysfls.supabase.co',SB_KEY='sb_publishable_jC57qtbgQdRHZi7hQIIWww_ovZLwSio';
+const SITE=location.origin+location.pathname.replace(/index\.html$/,'');
+const CLOUD_OK=/github\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname);
+let sb=null,user=null,syncT=null,syncing=false,wallRows=null,wallSub=null;
+const isId=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
+const iso=t=>new Date(t).toISOString();
+const chk=r=>{if(r.error)throw r.error;return r};
+function loadSB(){return new Promise((res,rej)=>{if(window.supabase)return res();const el=document.createElement('script');el.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';el.onload=res;el.onerror=rej;document.head.appendChild(el)})}
+async function cloudInit(){
+ if(!CLOUD_OK)return;
+ try{await loadSB();sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}})}catch(e){sb=null;return}
+ sb.auth.onAuthStateChange((ev,session)=>{const was=user&&user.id;user=session?session.user:null;
+  setTimeout(()=>{if(ev==='PASSWORD_RECOVERY')newPassSheet();if(user&&user.id!==was)onLogin().catch(err=>{toast('Could not load your garden. Try Sync now.');console.warn(err)});if(!user&&was)onLogout();renderMe();renderWall()},0)});
+}
+const STATE_KEYS=['learn','docX','feedPause','check','issue','snooze','sensor','moist','stemp','lux'];
+const toRow=p=>({id:p.id,species:p.sp,name:String(p.name).slice(0,40),place:p.place,pot_cm:Math.min(300,Math.max(1,Math.round(p.pot||17))),area_m2:Math.max(.1,+p.area||10),material:p.mat,drainage:p.drain,light:p.light,photo_path:p.photoPath||null,state:Object.fromEntries(STATE_KEYS.filter(k=>p[k]!=null).map(k=>[k,p[k]])),added_at:iso(p.added),updated_at:iso(Date.now())});
+const fromRow=r=>Object.assign({id:r.id,sp:SP[r.species]?r.species:'pothos',name:r.name,place:r.place,pot:r.pot_cm||17,area:+r.area_m2||10,mat:r.material||'plastic',drain:r.drainage||'good',light:r.light||'medium',photoPath:r.photo_path,added:Date.parse(r.added_at),learn:1,docX:1},r.state||{});
+const cutRow=c=>({id:c.id,from_plant:P(c.from)&&isId(c.from)?c.from:null,species:c.sp,method:c.m,stage:c.stage,count:c.count,started_at:iso(c.start),changed_at:iso(c.chg)});
+const evRow=e=>({id:e.id,plant_id:P(e.plant)&&isId(e.plant)?e.plant:null,type:e.type,data:e.data||{},happened_at:iso(e.t)});
+function dataBlob(u){const[h,b]=u.split(','),bin=atob(b),a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);return new Blob([a],{type:(h.match(/:(.*?);/)||[])[1]||'image/jpeg'})}
+
+// first login on this phone: keep only plants the person added themselves, never the samples
+function adoptLocal(){
+ const map={};S.plants=S.plants.filter(p=>!p.demo);S.plants.forEach(p=>{if(!isId(p.id)){map[p.id]=uid();p.id=map[p.id]}});
+ S.events=S.events.filter(e=>!e.demo).map(e=>Object.assign(e,{id:isId(e.id)?e.id:uid(),plant:map[e.plant]||e.plant,s:0}));
+ S.props=S.props.filter(c=>!c.demo).map(c=>Object.assign(c,{id:isId(c.id)?c.id:uid(),from:map[c.from]||c.from}));
+ S.del=[];
+}
+async function onLogin(){
+ S.user=(user.user_metadata&&user.user_metadata.name)||S.user||user.email.split('@')[0];
+ if(S.cloudUid===user.id&&S.dirty)await pushAll();
+ const[pl,ev,cu,st]=await Promise.all([sb.from('plants').select('*'),sb.from('events').select('*').order('happened_at',{ascending:true}).limit(5000),sb.from('cuttings').select('*'),sb.from('settings').select('*').maybeSingle()]);
+ [pl,ev,cu,st].forEach(chk);
+ if(!pl.data.length&&S.cloudUid!==user.id){adoptLocal();S.cloudUid=user.id;saveLocal();await pushAll();toast(S.plants.length?'Your plants are now saved in your account':'Welcome! Add your first plant');}
+ else{
+  S.plants=pl.data.map(fromRow);S.events=ev.data.map(r=>({id:r.id,t:Date.parse(r.happened_at),type:r.type,plant:r.plant_id,data:r.data||{},s:1}));
+  S.props=cu.data.map(r=>({id:r.id,from:r.from_plant,sp:r.species,m:r.method,stage:r.stage,count:r.count,start:Date.parse(r.started_at),chg:Date.parse(r.changed_at)}));
+  if(st.data){if(st.data.display_name)S.user=st.data.display_name;if(st.data.clim&&st.data.clim.mode)S.clim=st.data.clim;if(st.data.home&&Object.keys(st.data.home).length)S.home=st.data.home;const pr=st.data.prefs||{};['bg','pet','cal','gz'].forEach(k=>{if(pr[k]!==undefined)S[k]=pr[k]})}
+  S.cloudUid=user.id;S.dirty=false;S.lastSync=Date.now();S.del=[];saveLocal();toast('Signed in. Your garden is synced.');
+ }
+ await signPhotos();render();loadWall();
+}
+async function signPhotos(){
+ const ps=S.plants.filter(p=>p.photoPath&&!(p.photo&&p.photo.startsWith('data:')));if(!ps.length)return;
+ try{const r=chk(await sb.storage.from('plant-photos').createSignedUrls(ps.map(p=>p.photoPath),60*60*24*7));r.data.forEach((x,i)=>{if(x.signedUrl)ps[i].photoUrl=x.signedUrl})}catch(e){}
+}
+async function pushAll(){
+ if(!sb||!user||syncing)return;syncing=true;
+ try{
+  for(const p of S.plants)if(p.photo&&p.photo.startsWith('data:')&&!p.photoPath){const path=`${user.id}/${p.id}-${Date.now()}.jpg`;chk(await sb.storage.from('plant-photos').upload(path,dataBlob(p.photo),{contentType:'image/jpeg',upsert:true}));p.photoPath=path}
+  const del=(S.del||[]).filter(isId);if(del.length)chk(await sb.from('plants').delete().in('id',del));S.del=[];
+  const pl=S.plants.filter(p=>isId(p.id));if(pl.length)chk(await sb.from('plants').upsert(pl.map(toRow)));
+  const cu=S.props.filter(c=>isId(c.id));if(cu.length)chk(await sb.from('cuttings').upsert(cu.map(cutRow)));
+  const ne=S.events.filter(e=>!e.s&&isId(e.id));if(ne.length){chk(await sb.from('events').upsert(ne.map(evRow),{onConflict:'id',ignoreDuplicates:true}));ne.forEach(e=>e.s=1)}
+  chk(await sb.from('settings').upsert({user_id:user.id,display_name:(S.user||'').slice(0,40)||null,clim:S.clim,home:S.home,prefs:{bg:S.bg==='custom'?'auto':S.bg,pet:S.pet,cal:S.cal,gz:S.gz||null},updated_at:iso(Date.now())}));
+  S.dirty=false;S.lastSync=Date.now();
+ }catch(e){S.dirty=true;console.warn('sync',e);if(!pushAll.warned){pushAll.warned=1;toast('Offline: changes will sync when you are back online')}}
+ finally{syncing=false;saveLocal();if(view==='me')renderMe()}
+}
+function onLogout(){S=seed();S.started=true;wallRows=null;if(wallSub){sb.removeChannel(wallSub);wallSub=null}saveLocal();render();toast('Logged out. Your garden stays safe in your account.')}
+async function loadWall(){
+ if(!sb||!user)return;
+ const r=await sb.from('messages').select('id,user_id,author,body,expires_at').gt('expires_at',iso(Date.now())).order('created_at',{ascending:false}).limit(100);
+ if(!r.error){wallRows=r.data;renderWall()}
+ if(!wallSub)wallSub=sb.channel('wall').on('postgres_changes',{event:'*',schema:'public',table:'messages'},()=>loadWall()).subscribe();
+}
+async function wipeMyData(){
+ try{
+  const f=chk(await sb.storage.from('plant-photos').list(user.id,{limit:1000}));if(f.data.length)await sb.storage.from('plant-photos').remove(f.data.map(x=>`${user.id}/${x.name}`));
+  for(const t of['events','cuttings','plants','messages','settings'])chk(await sb.from(t).delete().eq('user_id',user.id));
+  S.cloudUid=null;await sb.auth.signOut();toast('All your Tropiq data was deleted.');
+ }catch(e){toast('Could not delete everything. Try again.')}
+}
+window.addEventListener('online',()=>{if(user&&S.dirty)pushAll()});
 
 // 3D tilt that follows the pointer
 const fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
@@ -886,7 +974,7 @@ document.addEventListener('click',e=>{
  else if(d.feed){emit('Fertilized',d.feed);closeSheet();hud('Fed',P(d.feed).name)}
  else if(d.chg){const c=S.props.find(x=>x.id===d.chg);c.chg=Date.now();emit('WaterChanged',c.from,{});hud('Refreshed',SP[c.sp].n+' cuttings')}
  else if(d.stage){const c=S.props.find(x=>x.id===d.stage);c.stage++;emit('StageAdvanced',c.from,{t:STAGES[c.stage]});hud('Level up',SP[c.sp].n+' · '+STAGES[c.stage])}
- else if(d.pot){const c=S.props.find(x=>x.id===d.pot);c.stage=4;const np={id:'p'+uid(),sp:c.sp,name:SP[c.sp].n+' (cutting)',place:'pot',pot:12,mat:'plastic',drain:'good',light:'bright',area:1,learn:1,docX:1,added:Date.now()};S.plants.push(np);emit('PottedUp',np.id,{name:np.name});hud('New plant',np.name+' joined your garden')}
+ else if(d.pot){const c=S.props.find(x=>x.id===d.pot);c.stage=4;const np={id:uid(),sp:c.sp,name:SP[c.sp].n+' (cutting)',place:'pot',pot:12,mat:'plastic',drain:'good',light:'bright',area:1,learn:1,docX:1,added:Date.now()};S.plants.push(np);emit('PottedUp',np.id,{name:np.name});hud('New plant',np.name+' joined your garden')}
  else if(d.startprop)propSheet(d.startprop);
  else if(d.newprop!==undefined)propSheet();
  else if(d.calfor){S.cal={all:false,ids:[d.calfor]};save();closeSheet();renderCal();go('cal')}
@@ -895,7 +983,7 @@ document.addEventListener('click',e=>{
  else if(d.mon){calM.setMonth(calM.getMonth()+(+d.mon));renderCal()}
  else if(d.day){calDay=+d.day;renderCal()}
  else if(d.dr){closeSheet();Object.assign(D,{pid:d.dr,sel:[],step:'pick',ans:{},q:0,cat:'Leaves'});renderDoc();go('doc')}
- else if(d.del){if(d.sure){S.plants=S.plants.filter(p=>p.id!==d.del);emit('PlantRemoved',d.del);closeSheet();toast('Removed.')}else{d.sure=1;t.textContent='Tap again to remove'}}
+ else if(d.del){if(d.sure){S.del=(S.del||[]).concat(d.del);S.plants=S.plants.filter(p=>p.id!==d.del);emit('PlantRemoved',d.del);closeSheet();toast('Removed.')}else{d.sure=1;t.textContent='Tap again to remove'}}
  else if(d.sense){const p=P(d.sense);p.moist=Math.round(15+Math.random()*50);p.stemp=Math.round(19+Math.random()*5);p.lux=Math.round(800+Math.random()*6000);emit('SensorReading',p.id,{moist:p.moist});openPlant(p.id);toast(p.moist<SP[p.sp].dryPct?'Soil is dry: water reminder due now.':'Soil moisture is fine.')}
  else if(d.dpid){Object.assign(D,{pid:d.dpid,step:'pick',ans:{},q:0});renderDoc()}
  else if(d.dcat){D.cat=d.dcat;renderDoc();tiltAll()}
@@ -919,14 +1007,18 @@ document.addEventListener('click',e=>{
  else if(d.cmode){S.clim.mode=d.cmode;climSheet()}
  else if(d.hk){S.home[d.hk]=d.hv==='true'?true:d.hv==='false'?false:d.hv;save();render();climSheet();$('#sbox').scrollTop=$('#sbox').scrollHeight/2}
  else if(d.csave!==undefined){const c=S.clim;if(c.mode==='loc')c.loc=$('#cLoc').value;else{c.season=$('#cSe').value;c.out=+$('#cOut').value||0;c.hum=+$('#cHum').value||50;c.rain=+$('#cRain').value||0;c.zone=$('#cZone').value}S.gz=null;S.home.t=$('#hT').value;S.home.h=$('#hH').value;emit('ClimateChanged',null,{});closeSheet();toast('Climate saved. Schedules updated.')}
- else if(d.login!==undefined)loginSheet();
- else if(d.logout!==undefined){S.user=null;emit('LoggedOut')}
+ else if(d.login!==undefined)loginSheet(d.login||'in');
+ else if(d.logout!==undefined){if(sb)sb.auth.signOut()}
+ else if(d.syncnow!==undefined){pushAll().then(()=>onLogin()).catch(()=>{})}
+ else if(d.wipe!==undefined){if(d.sure)wipeMyData();else{d.sure=1;t.textContent='Tap again: delete everything'}}
+ else if(d.delmsg){sb.from('messages').delete().eq('id',d.delmsg).then(()=>loadWall())}
+ else if(d.forgot!==undefined){const em=$('#lgE').value.trim();if(!em){$('#lgMsg').textContent='Type your email first.';return}sb.auth.resetPasswordForEmail(em,{redirectTo:SITE}).then(r=>{$('#lgMsg').textContent=r.error?r.error.message:'Check your email for a link to reset your password.'})}
  else if(t.id==='addBtn')addSheet();
  else if(t.id==='vacBtn')vacSheet();
  else if(t.id==='climBtn')climSheet();
  else if(t.id==='reset'){if(d.sure){S=seed();S.started=true;save();render();toast('Demo reset.')}else{d.sure=1;t.textContent='Tap again to reset'}}
  else if(t.id==='tryBtn'){S.started=true;save();$('#splash').classList.add('out')}
- else if(t.id==='loginBtn'){S.started=true;save();$('#splash').classList.add('out');loginSheet()}
+ else if(t.id==='loginBtn'){S.started=true;save();$('#splash').classList.add('out');loginSheet('in')}
 });
 $('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
@@ -934,7 +1026,7 @@ document.addEventListener('change',e=>{
  const t=e.target;
  if(t.dataset.edit){const k=t.dataset.k;emit('PlantEdited',t.dataset.edit,{[k]:k==='pot'||k==='area'?Math.max(1,+t.value||1):t.value});openPlant(t.dataset.edit)}
  if(t.dataset.name){const p=P(t.dataset.name),v=t.value.trim()||SP[p.sp].n;p.name=v;emit('PlantRenamed',p.id,{name:v});toast('Renamed to '+v)}
- if(t.dataset.photo&&t.files[0]){const id=t.dataset.photo;shrink(t.files[0],800,u=>{P(id).photo=u;emit('PhotoChanged',id);openPlant(id)})}
+ if(t.dataset.photo&&t.files[0]){const id=t.dataset.photo;shrink(t.files[0],800,u=>{P(id).photo=u;P(id).photoPath=null;emit('PhotoChanged',id);openPlant(id)})}
  if(t.id==='bgUp'&&t.files[0])shrink(t.files[0],1600,u=>{custom=u;try{localStorage.setItem(K+'.bg',u)}catch(e){toast('Photo too large to keep after closing')}S.bg='custom';save();render();toast('Background updated.')});
  if(t.id==='aPlace')syncAdd();
  if(t.id==='pFrom'){const p=P(t.value);$('#pM').innerHTML=SP[p.sp].pm.map(m=>`<option value="${m}">${METH[m].n}</option>`).join('');$('#pHow').textContent=`${SP[p.sp].how} Roots in ${SP[p.sp].wk}.`}
@@ -947,16 +1039,22 @@ document.addEventListener('input',e=>{
 });
 document.addEventListener('submit',e=>{
  e.preventDefault();const f=e.target;
- if(f.id==='addF'){const sp=$('#aSp').value,p={id:'p'+uid(),sp,name:$('#aName').value.trim()||SP[sp].n,place:$('#aPlace').value,pot:+$('#aPot').value,area:Math.max(1,+$('#aArea').value||1),mat:'plastic',drain:$('#aDrain').value,light:$('#aLight').value,learn:1,docX:1,added:Date.now()};
+ if(f.id==='addF'){const sp=$('#aSp').value,p={id:uid(),sp,name:$('#aName').value.trim()||SP[sp].n,place:$('#aPlace').value,pot:+$('#aPot').value,area:Math.max(1,+$('#aArea').value||1),mat:'plastic',drain:$('#aDrain').value,light:$('#aLight').value,learn:1,docX:1,added:Date.now()};
   const done=()=>{S.plants.push(p);emit('PlantAdded',p.id,{name:p.name});closeSheet();hud('New plant',p.name+' joined your garden')};const fl=$('#aPhoto').files[0];if(fl)shrink(fl,800,u=>{p.photo=u;done()});else done()}
- if(f.id==='propF'){const p=P($('#pFrom').value),c={id:'c'+uid(),from:p.id,sp:p.sp,m:$('#pM').value,stage:0,count:Math.max(1,+$('#pN').value||1),start:Date.now(),chg:Date.now()};S.props.unshift(c);emit('PropagationStarted',p.id,{t:METH[c.m].n});closeSheet();pcat='Propagation';render();go('home');hud('Cuttings on',`${c.count} × ${SP[c.sp].n}`)}
- if(f.id==='wallF'){const t=$('#wallT').value.trim();if(!t)return;const hrs=+$('#wallTtl').value||2;S.wall.unshift({id:uid(),me:1,who:S.user||'You',c:'#7ed957',t,exp:Date.now()+hrs*3600e3});$('#wallT').value='';emit('MessagePosted',null,{});toast(`Posted. It disappears in ${hrs} hours.`)}
+ if(f.id==='propF'){const p=P($('#pFrom').value),c={id:uid(),from:p.id,sp:p.sp,m:$('#pM').value,stage:0,count:Math.max(1,+$('#pN').value||1),start:Date.now(),chg:Date.now()};S.props.unshift(c);emit('PropagationStarted',p.id,{t:METH[c.m].n});closeSheet();pcat='Propagation';render();go('home');hud('Cuttings on',`${c.count} × ${SP[c.sp].n}`)}
+ if(f.id==='wallF'){const t=$('#wallT').value.trim();if(!t)return;const hrs=+$('#wallTtl').value||2;
+  if(sb&&user){sb.from('messages').insert({author:(S.user||'Grower').slice(0,40),body:t.slice(0,240),expires_at:iso(Date.now()+hrs*3600e3)}).then(r=>{if(r.error)toast('Could not post. Try again.');else{$('#wallT').value='';toast(`Posted. It disappears in ${hrs} hours.`);loadWall()}});return}
+  if(CLOUD_OK){loginSheet('up');return}S.wall.unshift({id:uid(),me:1,who:S.user||'You',c:'#7ed957',t,exp:Date.now()+hrs*3600e3});$('#wallT').value='';emit('MessagePosted',null,{});toast(`Posted. It disappears in ${hrs} hours.`)}
  if(f.id==='suggest'){S.sg.unshift({n:$('#sgName').value.trim(),type:$('#sgType').value});f.reset();emit('PestSuggested');toast('Thanks. Sent for review.')}
- if(f.id==='logF'){S.user=$('#lgN').value.trim();emit('LoggedIn');closeSheet();toast('Welcome, '+S.user)}
+ if(f.id==='logF'){const up=f.dataset.mode==='up',em=$('#lgE').value.trim(),pw=$('#lgP').value,msg=$('#lgMsg'),btn=f.querySelector('[type=submit]');btn.disabled=true;msg.textContent=up?'Creating your account…':'Logging in…';
+  const done=r=>{btn.disabled=false;if(r.error){msg.textContent=r.error.message;return}if(up){const nm=$('#lgN').value.trim();S.user=nm;saveLocal();if(!r.data.session){msg.textContent='Almost done: open the link we emailed to '+em+' to confirm your account, then log in.';return}}closeSheet()};
+  (up?sb.auth.signUp({email:em,password:pw,options:{data:{name:$('#lgN').value.trim()},emailRedirectTo:SITE}}):sb.auth.signInWithPassword({email:em,password:pw})).then(done).catch(()=>{btn.disabled=false;msg.textContent='Could not reach the server. Check your connection.'})}
+ if(f.id==='npF'){sb.auth.updateUser({password:$('#npP').value}).then(r=>{if(r.error)$('#npMsg').textContent=r.error.message;else{closeSheet();toast('Password changed.')}})}
 });
 setInterval(()=>{if(view==='wall')renderWall()},30e3);
 
 render();
+cloudInit();
 try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.self===window.top)navigator.serviceWorker.register('sw.js').then(()=>notifyDue()).catch(()=>{});else notifyDue()}catch(e){}
 setTimeout(()=>{if(S.started)$('#splash').classList.add('out');else $('#spBtns').hidden=false},1700);
 }
