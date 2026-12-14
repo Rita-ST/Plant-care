@@ -268,7 +268,7 @@ select option{background:#0e2b22}
   </form>
   <div class="note" style="margin-bottom:10px">Sample messages</div>
   <div class="msgs" id="wall"></div>
-  <div class="lock"><h3>Friends and groups</h3><p style="margin:6px 0 12px">Add friends, share plant journals and run a group for your street, school or farm. Posts stay for 24 hours. Part of Grow.</p><button class="btn" type="button" data-go="me">See plans</button></div>
+  <div class="lock"><h3>Friends and groups</h3><p style="margin:6px 0 12px">Add friends, share plant journals and run a group for your street, school or farm. Coming soon.</p></div>
 </section>
 
 <style>
@@ -294,13 +294,8 @@ select option{background:#0e2b22}
   <div class="pane glass" id="acct"></div>
   <div class="pane glass"><h3>Background</h3><div class="gal" id="gal"></div><p class="note" style="margin:10px 0 0">"Follow the season" changes the photo by itself through the year.</p></div>
   <div class="pane glass"><h3>Climate</h3><p class="note" id="climNow" style="margin:-4px 0 12px"></p><button class="btn ghost" type="button" data-clim>Change climate</button></div>
-  <div class="pane glass"><h3>Plans</h3><div class="plans">
-    <div class="plan"><h4>Seedling</h4><b>Free</b><ul><li>5 plants</li><li>Reminders, calendar, diagnosis</li><li>3 propagations</li><li>Community posts last 2 hours</li></ul></div>
-    <div class="plan hot"><h4>Grow</h4><b>Paid</b><ul><li>Unlimited plants and cuttings</li><li>ESP32 sensors</li><li>Friends and groups</li><li>Posts last 24 hours</li><li>Vacation mode, AI prompts</li></ul></div>
-    <div class="plan"><h4>Farm</h4><b>Paid</b><ul><li>Fields and beds by area</li><li>Rain and crop calendar</li><li>Pest outbreak map</li><li>Team members</li></ul></div>
-  </div>
-  <label class="toggle" style="margin-top:12px"><input type="checkbox" id="planT"> Preview as a Grow member</label>
-  <p class="note" style="margin:0">Prices still to decide, with local pricing and mobile money in Eswatini.</p></div>
+  <div class="pane glass"><h3>Free during launch</h3><p style="margin:-4px 0 10px">Every feature is free while Tropiq is new: unlimited plants and cuttings, calendar, diagnosis, grow guide, community posts that last up to 24 hours, and vacation mode.</p><p class="note" style="margin:0">Coming later: accounts that sync between phones, reminders while the app is closed, ESP32 sensors and friends and groups.</p></div>
+  <div class="pane glass"><h3>Privacy</h3><p style="margin:-4px 0 10px">Your plants, photos and notes stay in this browser on this device. Nothing is sent to a server yet.</p><a class="btn ghost sm" href="privacy.html" style="text-decoration:none;display:inline-flex;align-items:center">Read the privacy policy</a></div>
   <div class="pane glass"><h3>Event log</h3><p class="note" style="margin:-4px 0 10px">Every action is an event. Schedules and the calendar are worked out from this log.</p><div class="log" id="log"></div></div>
   <div class="pane glass"><h3>Reminders</h3><p class="note" style="margin:-4px 0 12px">Get a phone notification with today's tasks when you open the app. Reminders that arrive while the app is closed need the backend.</p><button class="btn ghost" type="button" data-notify>Turn on reminders</button></div>
   <button class="btn ghost" type="button" id="reset">Reset demo data</button>
@@ -722,7 +717,7 @@ function openPlant(id){
  const p=P(id);if(!p)return;const c=care(p),sp=SP[p.sp];
  const why=c.F.map(f=>{const d=Math.min(1,Math.abs(f.x-1)/.8)*50,cl=f.x>1?'var(--blue)':'var(--lime)';return `<div><span>${esc(f.lab)}</span><em style="color:${cl}">${f.x>1?'+':'−'}${Math.round(Math.abs(f.x-1)*100)}%</em><span class="wb"><i style="${f.x>1?'left:50%':'right:50%'};width:${d}%;background:${cl}"></i></span></div>`}).join('');
  const hist=[...evOf(id)].reverse().slice(0,8).map(e=>`<div>${fmt(e.t)} · <b style="color:var(--cream);font-weight:600">${e.type.replace(/([a-z])([A-Z])/g,'$1 $2')}</b>${e.data.soil?' · soil was '+e.data.soil:''}${e.data.t?' · '+esc(e.data.t):''}</div>`).join('');
- const sens=p.sensor?`<div class="sensor"><div class="stat" style="margin:0 0 10px"><div><b class="hud">${p.moist??42}%</b><small>Soil moisture</small></div><div><b class="hud">${p.stemp??env().in.t} °C</b><small>Air</small></div><div><b class="hud">${p.lux??3200}</b><small>Lux</small></div></div><button class="btn sm" type="button" data-sense="${id}">Simulate a new reading</button><p class="note" style="margin:8px 0 0">Simulated. A real ESP32 posts every 30 minutes, and dry soil triggers a reminder right away.</p></div>`:`<div class="teach">No sensor yet. Pair an ESP32 with a soil-moisture sensor to replace estimates with real readings (Grow).</div>`;
+ const sens=p.sensor?`<div class="sensor"><div class="stat" style="margin:0 0 10px"><div><b class="hud">${p.moist??42}%</b><small>Soil moisture</small></div><div><b class="hud">${p.stemp??env().in.t} °C</b><small>Air</small></div><div><b class="hud">${p.lux??3200}</b><small>Lux</small></div></div><button class="btn sm" type="button" data-sense="${id}">Simulate a new reading</button><p class="note" style="margin:8px 0 0">Simulated. A real ESP32 posts every 30 minutes, and dry soil triggers a reminder right away.</p></div>`:`<div class="teach">No sensor yet. Pair an ESP32 with a soil-moisture sensor to replace estimates with real readings (coming soon).</div>`;
  const size=ground(p)?`<label class="field">Area, m²<input type="number" min="1" value="${p.area}" data-edit="${p.id}" data-k="area"></label>`:sel('pot',p,'Pot diameter',[8,10,12,14,17,20,24,30,40,50].map(v=>[v,v+' cm']))+sel('mat',p,'Pot material',[['plastic','Plastic'],['glazed','Glazed ceramic'],['terracotta','Terracotta'],['fabric','Fabric grow bag']]);
  openSheet(head(SP[p.sp].n)+`<div class="cover tilt" style="background-image:url('${esc(photo(p))}')">${mini(c.hp)}<label class="glass" for="ph-${id}">Change photo</label><input type="file" accept="image/*" id="ph-${id}" data-photo="${id}"></div>
  <div class="sin"><div class="nm"><input data-name="${id}" value="${esc(p.name)}" maxlength="28" aria-label="Plant name"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--mut)" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16Z"/></svg></div>
@@ -853,9 +848,9 @@ function growGuide(){
 // community
 const left=ms=>{const m=Math.max(0,Math.round(ms/60e3));return m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`};
 function renderWall(){
- const n=Date.now(),grow=S.plan==='grow';S.wall=S.wall.filter(w=>w.exp>n);
+ const n=Date.now(),grow=true;S.wall=S.wall.filter(w=>w.exp>n);
  $('#wallTtl').innerHTML=`<option value="2">Disappears in 2 hours</option><option value="24"${grow?' selected':' disabled'}>Disappears in 24 hours${grow?'':' (Grow)'}</option>`;
- $('#ttlNote').textContent=grow?'Grow member: your posts stay for 24 hours.':'Free posts stay for 2 hours. Grow members keep theirs for 24 hours.';
+ $('#ttlNote').textContent='Free during launch: choose 2 or 24 hours.';
  $('#wall').innerHTML=S.wall.map(w=>{const o=Math.max(.5,Math.min(1,(w.exp-n)/(3*3600e3)));return w.me?`<div class="msg me" style="opacity:${o}"><div class="bub"><p>${esc(w.t)}</p><small>You · disappears in ${left(w.exp-n)}</small></div></div>`:`<div class="msg" style="opacity:${o}"><span class="av" style="background:${esc(w.c)}">${esc(w.who[0])}</span><div class="bub glass"><b>${esc(w.who)}</b><p>${esc(w.t)}</p><small>Disappears in ${left(w.exp-n)}</small></div></div>`}).join('')||'<p class="lead">All quiet. Messages disappear on their own.</p>';
 }
 
@@ -863,10 +858,9 @@ function renderWall(){
 function renderMe(){
  const E=env();
  $('#meLead').textContent=S.user?`Signed in as ${S.user}.`:"You're trying Tropiq without an account. Everything stays on this phone.";
- $('#acct').innerHTML=S.user?`<h3>Account</h3><p style="margin:0 0 12px">Your plants will sync across devices once the backend is live.</p><button class="btn ghost" type="button" data-logout>Log out</button>`:`<h3>Save your garden</h3><p style="margin:0 0 12px">Create an account to sync plants, add friends and get push reminders.</p><button class="btn" type="button" data-login>Log in or sign up</button>`;
+ $('#acct').innerHTML=S.user?`<h3>Account</h3><p style="margin:0 0 12px">Your plants will sync across devices once the backend is live.</p><button class="btn ghost" type="button" data-logout>Log out</button>`:`<h3>Save your garden</h3><p style="margin:0 0 12px">Accounts that sync your plants between phones are coming soon. For now, everything is saved on this device.</p><button class="btn" type="button" data-login>Log in or sign up</button>`;
  $('#climNow').textContent=`${cap(E.se)} · ${E.label} · outside ${E.out.t} °C, indoors ${E.in.est?'about '+E.in.t+' °C, '+E.in.h+'% (from your home answers)':E.in.t+' °C, '+E.in.h+'%'}`;
  $('#gal').innerHTML=BGS.map(b=>`<button type="button" data-bg="${b.k}" aria-pressed="${S.bg===b.k}" style="background-image:url('img/${SEASBG[b.k==='auto'?E.se:b.k]}.jpg')"><span>${b.n}</span></button>`).join('')+(custom?`<button type="button" data-bg="custom" aria-pressed="${S.bg==='custom'}" style="background-image:url('${custom}')"><span>Your photo</span></button>`:'')+`<label for="bgUp">+ Upload your own<input id="bgUp" type="file" accept="image/*" hidden></label>`;
- $('#planT').checked=S.plan==='grow';
  $('#log').innerHTML=[...S.events].reverse().slice(0,40).map(e=>`<div><code>${fmt(e.t).slice(4)}</code><span><b style="color:var(--cream);font-weight:600">${e.type.replace(/([a-z])([A-Z])/g,'$1 $2')}</b>${e.plant&&P(e.plant)?' · '+esc(P(e.plant).name):''}${e.data.soil?' · soil '+e.data.soil:''}${e.data.t?' · '+esc(e.data.t):''}</span></div>`).join('');
 }
 function loginSheet(){openSheet(head('Log in')+`<form class="form" id="logF" style="margin:0;padding-top:0"><label>Your name<input id="lgN" required maxlength="24" autocomplete="given-name"></label><label>Email<input id="lgE" type="email" required autocomplete="email"></label><button class="btn" type="submit">Send me a sign-in link</button><p class="note" style="margin:0">Prototype: no email is sent and no account is created. It only shows your name in the app.</p></form>`)}
@@ -945,7 +939,6 @@ document.addEventListener('change',e=>{
  if(t.id==='aPlace')syncAdd();
  if(t.id==='pFrom'){const p=P(t.value);$('#pM').innerHTML=SP[p.sp].pm.map(m=>`<option value="${m}">${METH[m].n}</option>`).join('');$('#pHow').textContent=`${SP[p.sp].how} Roots in ${SP[p.sp].wk}.`}
  if(t.id==='petSafe'){S.pet=t.checked;save();render()}
- if(t.id==='planT'){S.plan=t.checked?'grow':'free';save();render();toast(t.checked?'Previewing Grow':'Back on the free plan')}
 });
 document.addEventListener('input',e=>{
  if(e.target.id==='libQ')renderLib();
@@ -957,7 +950,7 @@ document.addEventListener('submit',e=>{
  if(f.id==='addF'){const sp=$('#aSp').value,p={id:'p'+uid(),sp,name:$('#aName').value.trim()||SP[sp].n,place:$('#aPlace').value,pot:+$('#aPot').value,area:Math.max(1,+$('#aArea').value||1),mat:'plastic',drain:$('#aDrain').value,light:$('#aLight').value,learn:1,docX:1,added:Date.now()};
   const done=()=>{S.plants.push(p);emit('PlantAdded',p.id,{name:p.name});closeSheet();hud('New plant',p.name+' joined your garden')};const fl=$('#aPhoto').files[0];if(fl)shrink(fl,800,u=>{p.photo=u;done()});else done()}
  if(f.id==='propF'){const p=P($('#pFrom').value),c={id:'c'+uid(),from:p.id,sp:p.sp,m:$('#pM').value,stage:0,count:Math.max(1,+$('#pN').value||1),start:Date.now(),chg:Date.now()};S.props.unshift(c);emit('PropagationStarted',p.id,{t:METH[c.m].n});closeSheet();pcat='Propagation';render();go('home');hud('Cuttings on',`${c.count} × ${SP[c.sp].n}`)}
- if(f.id==='wallF'){const t=$('#wallT').value.trim();if(!t)return;const hrs=S.plan==='grow'?+$('#wallTtl').value:2;S.wall.unshift({id:uid(),me:1,who:S.user||'You',c:'#7ed957',t,exp:Date.now()+hrs*3600e3});$('#wallT').value='';emit('MessagePosted',null,{});toast(`Posted. It disappears in ${hrs} hours.`)}
+ if(f.id==='wallF'){const t=$('#wallT').value.trim();if(!t)return;const hrs=+$('#wallTtl').value||2;S.wall.unshift({id:uid(),me:1,who:S.user||'You',c:'#7ed957',t,exp:Date.now()+hrs*3600e3});$('#wallT').value='';emit('MessagePosted',null,{});toast(`Posted. It disappears in ${hrs} hours.`)}
  if(f.id==='suggest'){S.sg.unshift({n:$('#sgName').value.trim(),type:$('#sgType').value});f.reset();emit('PestSuggested');toast('Thanks. Sent for review.')}
  if(f.id==='logF'){S.user=$('#lgN').value.trim();emit('LoggedIn');closeSheet();toast('Welcome, '+S.user)}
 });

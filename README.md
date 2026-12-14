@@ -9,7 +9,7 @@ A web app (prototype) for tracking plant care: watering, feeding, diagnosis and 
 - **Diagnosis:** tick symptoms in four categories (Leaves, Roots and stem, Pests, Growth), answer follow-up questions, get a likely cause, treatment and schedule changes. Also gives a ready-made prompt to get a second opinion from any AI assistant.
 - **Propagation:** tracks cuttings through five stages, reminds you to change the water, and suggests propagating (for example rescue cuttings after root rot).
 - **Learn:** plants, propagation, pests and weeds, with toxicity warnings for pets and children.
-- **Community:** messages disappear after 2 hours (free) or 24 hours (Grow).
+- **Community:** messages disappear after 2 or 24 hours. Everything is free during launch.
 - **Event-driven:** every action is an event in a log. Schedules and plant health are worked out from that log.
 
 - **Grow guide:** what to sow, plant out and harvest each month for two climate zones (cold winters like Poland; summer rains like Eswatini). Warns when a new outdoor plant is out of season.

@@ -1,6 +1,6 @@
 // Tropiq service worker: the app opens offline and installs to the home screen.
-const CACHE = 'tropiq-v1';
-const SHELL = ['./', './index.html', './manifest.webmanifest', './icons/icon-192.png', './icons/icon-512.png',
+const CACHE = 'tropiq-v2';
+const SHELL = ['./', './index.html', './manifest.webmanifest', './privacy.html', './icons/icon-192.png', './icons/icon-512.png',
   './img/autumn.jpg', './img/bird.jpg', './img/default-plant.jpg', './img/farm.jpg', './img/jungle.jpg',
   './img/learn.jpg', './img/spring.jpg', './img/summer.jpg', './img/winter.jpg'];
 
