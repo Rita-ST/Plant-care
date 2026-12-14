@@ -84,6 +84,7 @@ button{cursor:pointer}
 .mini span{width:40px;height:40px;border-radius:50%;background:#0a2219;display:grid;place-items:center;font:15px Anton,sans-serif}
 .badge{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;background:rgba(242,235,215,.16);margin-top:6px}
 .badge.due{background:var(--lime);color:#0b2018}.badge.tox{background:rgba(255,122,107,.18);color:#ffb3a8}.badge.ok{background:rgba(126,217,87,.16);color:var(--lime2)}.badge.dk{background:rgba(5,18,13,.7);margin:0}
+.empty{display:grid;grid-template-columns:minmax(0,1fr);border-radius:26px;overflow:hidden}.empty>i{display:block;height:170px;background:center/cover}.empty>div{padding:18px}.empty h3{font-size:22px}.empty p{color:var(--mut);margin:6px 0 14px}
 .addc{border:2px dashed var(--line);border-radius:26px;background:rgba(9,28,21,.35);height:250px;font-weight:600;color:var(--mut)}
 .tasks{display:grid;gap:10px}
 .task{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px 10px 10px;border-radius:20px}
@@ -111,7 +112,7 @@ button{cursor:pointer}
     <div class="ring hud pop" id="ring"><div><b id="ringV">80</b><small>Garden health</small></div></div>
     <div class="stats pop" id="stats"></div>
   </div>
-  <div class="sec"><h2>My garden</h2><span class="note">Sample plants to try it out</span></div>
+  <div class="sec"><h2>My garden</h2></div>
   <div class="cats" id="pcats" role="group" aria-label="Garden categories"></div>
   <div id="gardenBody"></div>
   <button class="cta glass card" type="button" data-growguide style="width:100%;text-align:left;margin-top:18px"><div><h3 id="growT">What can I grow now?</h3><p id="growS"></p></div><span class="btn sm">Open</span></button>
@@ -266,7 +267,7 @@ select option{background:#0e2b22}
     <div class="row"><select id="wallTtl" aria-label="Disappears after"></select><button class="btn" type="submit">Post</button></div>
     <div class="note" id="ttlNote"></div>
   </form>
-  <div class="note" id="wallNote" style="margin-bottom:10px">Sample messages</div>
+  <div class="note" id="wallNote" style="margin-bottom:10px"></div>
   <div class="msgs" id="wall"></div>
   <div class="lock"><h3>Friends and groups</h3><p style="margin:6px 0 12px">Add friends, share plant journals and run a group for your street, school or farm. Coming soon.</p></div>
 </section>
@@ -298,7 +299,7 @@ select option{background:#0e2b22}
   <div class="pane glass"><h3>Privacy</h3><p style="margin:-4px 0 10px">Without an account, everything stays on this device. With an account, your garden is stored in a secure database in the EU (Frankfurt), visible only to you.</p><a class="btn ghost sm" href="privacy.html" style="text-decoration:none;display:inline-flex;align-items:center">Read the privacy policy</a></div>
 
   <div class="pane glass"><h3>Reminders</h3><p class="note" style="margin:-4px 0 12px">Get a phone notification with today's tasks when you open the app. Reminders that arrive while the app is closed need the backend.</p><button class="btn ghost" type="button" data-notify>Turn on reminders</button></div>
-  <button class="btn ghost" type="button" id="reset">Reset demo data</button>
+  <button class="btn ghost" type="button" id="reset">Clear this phone's data</button>
 </section>
 </main>
 
@@ -537,22 +538,12 @@ const PESTS=[{n:'Spider mites',a:'mites',s:'Fine webs, speckled leaves, tiny dot
 const WEEDS=[{n:'Blackjack',l:'Bidens pilosa',s:'Yellow-centred flowers and needle seeds that stick to clothes.',f:'Pull before it seeds.'},{n:'Nutgrass',l:'Cyperus rotundus',s:'Grass-like, with a triangular stem.',f:'Dig out the small tubers; pulling the top makes it return.'},{n:'Couch grass',l:'Cynodon dactylon',s:'Spreads with runners above and below ground.',f:'Dig out the runners and mulch thickly.'},{n:'Pigweed',l:'Amaranthus',s:'Fast, upright, with a red-tinged root.',f:'Hoe while small, before it flowers.'}];
 
 function seed(){
- const n=Date.now();
- const pl=(id,sp,o)=>Object.assign({id,sp,demo:1,name:SP[sp].n,learn:1,docX:1,added:n-60*DAY,pot:17,mat:'plastic',drain:'good',light:'medium',area:10},o);
- const plants=[pl('p1','monstera',{place:'indoor',pot:24,mat:'terracotta',light:'bright',sensor:true}),pl('p2','pothos',{place:'indoor',pot:14,mat:'glazed',drain:'none'}),pl('p3','snake',{place:'pot',pot:18,light:'low'}),pl('p5','rose',{place:'garden',light:'sun',area:4}),pl('p4','tomato',{place:'pot',pot:30,mat:'fabric',light:'sun'}),pl('p6','maize',{place:'farm',light:'sun',area:200})];
- const ev=[];const E=(d,type,plant,data)=>ev.push({id:uid(),demo:1,t:n-d*DAY,type,plant,data:data||{}});
- plants.forEach(p=>E(60,'PlantAdded',p.id,{name:p.name}));
- E(26,'Watered','p1',{soil:'dry'});E(13,'Watered','p1',{soil:'dry'});E(35,'Fertilized','p1');E(9,'Watered','p2',{soil:'damp'});E(4,'Watered','p2',{soil:'dry'});E(20,'Fertilized','p2');E(21,'Watered','p3',{soil:'dry'});E(5,'Watered','p4',{soil:'dry'});E(2,'Watered','p4',{soil:'dry'});E(9,'Watered','p5',{soil:'dry'});E(6,'Watered','p6',{soil:'dry'});E(16,'Fertilized','p6');
- const props=[{id:'c1',demo:1,from:'p1',sp:'monstera',m:'water',stage:1,count:2,start:n-12*DAY,chg:n-6*DAY},{id:'c2',demo:1,from:'p2',sp:'pothos',m:'water',stage:2,count:3,start:n-20*DAY,chg:n-3*DAY}];
- E(20,'PropagationStarted','p2');E(12,'PropagationStarted','p1');E(8,'WaterChanged','p2');E(3,'WaterChanged','p2');
- ev.sort((a,b)=>a.t-b.t);
- const h=3600e3;
- return {v:4,clim:{mode:'loc',loc:'waw',season:'winter',out:1,hum:80,rain:0,inT:21,inH:40},bg:'auto',plan:'free',pet:true,user:null,started:false,plants,props,events:ev,sg:[],cal:{all:true,ids:[]},
-  wall:[{id:'w1',who:'Thandi',c:'#c2410c',t:'Anyone else seeing tiny webs on their pothos? Heaters are on and the air is so dry.',exp:n+1.5*h},{id:'w2',who:'Kasia',c:'#2563eb',t:'Monstera cutting in water just grew its first 3 cm root.',exp:n+19*h},{id:'w3',who:'Sipho',c:'#047857',t:'Storm tonight, cover the seedlings. The maize field already got 14 mm.',exp:n+40*60e3}]};
+ return {v:4,clim:{mode:'loc',loc:'waw',season:'winter',out:1,hum:80,rain:0,inT:21,inH:40},bg:'auto',plan:'free',pet:true,user:null,started:false,plants:[],props:[],events:[],sg:[],cal:{all:true,ids:[]},wall:[],demoMarked:1,noSamples:1};
 }
 let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
 if(!S||S.v!==4)S=seed();
 S.home=S.home||{heat:'on',ac:false,humid:false,feel:'normal',t:'',h:''};
+if(!S.noSamples){const ids=['p1','p2','p3','p4','p5','p6','c1','c2'];S.plants=S.plants.filter(p=>!p.demo&&!ids.includes(p.id));S.props=S.props.filter(c=>!c.demo&&!ids.includes(c.id));S.events=S.events.filter(e=>!e.demo&&!ids.includes(e.plant));S.wall=(S.wall||[]).filter(w=>w.me);S.noSamples=1;S.demoMarked=1}
 if(!S.demoMarked){const ids=['p1','p2','p3','p4','p5','p6','c1','c2'];S.plants.forEach(p=>{if(ids.includes(p.id))p.demo=1});S.props.forEach(c=>{if(ids.includes(c.id))c.demo=1});S.events.forEach(e=>{if(ids.includes(e.plant))e.demo=1});S.demoMarked=1}
 let custom=null;try{custom=localStorage.getItem(K+'.bg')}catch(e){}
 function saveLocal(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Storage full: this change lasts until you close the app')}}
@@ -655,7 +646,7 @@ function render(){
  $('#greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(S.user?', '+S.user:'');
  const nt=tasks().length;
  $('#heroSub').textContent=`${nt?nt+' task'+(nt>1?'s':'')+' today':'Nothing due today'} · ${cap(E.se)} · ${E.out.t} °C outside, ${E.in.est?'about ':''}${E.in.t} °C inside`;
- $('#ring').style.background=`conic-gradient(${hpCol(gh)} ${gh}%,rgba(242,235,215,.1) 0)`;$('#ringV').textContent=gh;
+ $('#ring').style.background=S.plants.length?`conic-gradient(${hpCol(gh)} ${gh}%,rgba(242,235,215,.1) 0)`:'rgba(242,235,215,.12)';$('#ringV').textContent=S.plants.length?gh:'–';
  const done=S.events.filter(e=>/Watered|Fertilized|Misted|WaterChanged|StageAdvanced/.test(e.type)).length,ranks=[[0,'Seedling'],[5,'Sprout'],[15,'Grower'],[30,'Gardener'],[60,'Jungle pro']];let ri=0;ranks.forEach((r,j)=>{if(done>=r[0])ri=j});
  $('#stats').innerHTML=[[S.plants.length,'Plants'],[S.props.filter(c=>c.stage<4).length,'Cuttings'],[streak()+'d','Care streak'],[`<span class="stars">${'★'.repeat(ri+1)}${'☆'.repeat(4-ri)}</span>`,ranks[ri][1]]].map(([b,s])=>`<div><b class="hud">${b}</b><small>${s}</small></div>`).join('');
  $('#climBtn').textContent=`${cap(E.se)} · ${E.out.t} °C`;
@@ -686,11 +677,12 @@ function renderHome(){
  }else{
   const map={Indoor:'indoor',Pots:'pot',Garden:'garden',Farm:'farm'};
   const list=S.plants.filter(p=>{const c=care(p);return pcat==='All'||map[pcat]===p.place||(pcat==='Needs attention'&&(c.hp<80||c.due<=0))||(pcat==='Toxic to pets'&&SP[p.sp].tox)});
+  if(!S.plants.length){$('#gardenBody').innerHTML=`<div class="empty glass card"><i style="background-image:url('img/jungle.jpg')"></i><div><h3>Your garden is empty</h3><p>Add your first plant: a houseplant, a pot on the balcony, a garden bed or a whole field. Tropiq works out when to water and feed it.</p><div class="row"><button class="btn" id="addBtn" type="button">+ Add your first plant</button><button class="btn ghost" type="button" data-growguide>What can I grow now?</button></div></div></div>`;}else
   $('#gardenBody').innerHTML=`<div class="grid">${list.map(p=>{const c=care(p);return `<button class="pc tilt" data-open="${p.id}" type="button" style="background-image:url('${esc(photo(p))}')"><span class="kind badge dk">${placeLabel(p)}</span><span class="hp">${mini(c.hp)}</span><span class="in"><b>${esc(p.name)}</b><small>${SP[p.sp].n!==p.name?SP[p.sp].n+' · ':''}${c.state}</small><br><span class="badge ${c.due<=0?'due':''}">${c.due<=0?'Water '+(c.due<0?'now':'today'):'Water '+rel(c.due)}</span></span></button>`}).join('')}<button class="addc" id="addBtn" type="button">+ Add ${pcat==='Farm'?'a field':pcat==='Garden'?'a bed':'a plant'}</button></div>`;
  }
  const T=tasks();
  {const z=zone(),m=new Date().getMonth()+1,n=Object.entries(GROW).filter(([k,v])=>v[z]&&((v[z].i||[]).includes(m)||v[z].o.includes(m)));$('#growT').textContent=`What can I grow in ${MON[m-1]}?`;$('#growS').textContent=n.length?`${n.length} crops to start now in your region: ${n.slice(0,4).map(([k])=>SP[k].n).join(', ')}${n.length>4?'…':''}`:'Nothing to sow this month. See what is coming up.'}
- $('#tasks').innerHTML=T.length?T.map(t=>`<div class="task glass card${t.warn?' warn':''}"><span class="thumb" style="background-image:url('${esc(t.img)}')"></span><div><span class="tag">#${t.tag}</span><b>${t.h}</b><small>${t.sub}</small></div>${t.k==='open'?`<button class="btn ghost sm" data-open="${t.id}" type="button">View</button>`:`<button class="chk" type="button" data-${t.k}="${t.id}" aria-label="Mark done"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></button>`}</div>`).join(''):`<div class="task glass card"><span class="thumb" style="background-image:url('img/jungle.jpg')"></span><div><b>All caught up</b><small>Every plant is on schedule.</small></div></div>`;
+ $('#tasks').innerHTML=T.length?T.map(t=>`<div class="task glass card${t.warn?' warn':''}"><span class="thumb" style="background-image:url('${esc(t.img)}')"></span><div><span class="tag">#${t.tag}</span><b>${t.h}</b><small>${t.sub}</small></div>${t.k==='open'?`<button class="btn ghost sm" data-open="${t.id}" type="button">View</button>`:`<button class="chk" type="button" data-${t.k}="${t.id}" aria-label="Mark done"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></button>`}</div>`).join(''):(S.plants.length?`<div class="task glass card"><span class="thumb" style="background-image:url('img/jungle.jpg')"></span><div><b>All caught up</b><small>Every plant is on schedule.</small></div></div>`:`<p class="note">Your watering and feeding reminders will show up here once you add a plant.</p>`);
 }
 
 // calendar
@@ -741,7 +733,7 @@ function addSheet(spk,plc){const pl=plc||{Indoor:'indoor',Pots:'pot',Garden:'gar
  openSheet(head('Add a plant')+`<form class="form" id="addF" style="margin:0;padding-top:0"><label>Plant<select id="aSp">${Object.entries(SP).map(([k,v])=>`<option value="${k}"${k===spk?' selected':''}>${v.n}${v.tox&&S.pet?' (toxic to pets)':''}</option>`).join('')}</select></label><label>Where it grows<select id="aPlace">${PL_OPTS.map(([v,t])=>`<option value="${v}"${v===pl?' selected':''}>${t}</option>`).join('')}</select></label><label>Name (optional)<input id="aName" maxlength="28" placeholder="Uses the plant's name if empty"></label><label>Photo (optional)<input id="aPhoto" type="file" accept="image/*"></label><label id="aPotL">Pot diameter: <span id="aPotV">17</span> cm<input id="aPot" type="range" min="8" max="50" value="17"></label><label id="aAreaL" hidden>Area, m²<input id="aArea" type="number" min="1" value="10"></label><div class="two"><label>Drainage<select id="aDrain"><option value="good">Drains well</option><option value="slow">Drains slowly</option><option value="none">No drainage</option></select></label><label>Light<select id="aLight"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="bright">Bright indirect</option><option value="sun">Direct sun</option></select></label></div><button class="btn" type="submit">Add</button></form>`);syncAdd()}
 function syncAdd(){const g=['garden','farm'].includes($('#aPlace').value);$('#aPotL').hidden=g;$('#aAreaL').hidden=!g}
 function propSheet(pid){
- const ps=S.plants.filter(p=>SP[p.sp].pm.length);const p=P(pid)||ps[0];
+ const ps=S.plants.filter(p=>SP[p.sp].pm.length);if(!ps.length){toast('Add a plant that can be propagated first, like a monstera or pothos');return}const p=P(pid)||ps[0];
  openSheet(head('New cutting')+`<form class="form" id="propF" style="margin:0;padding-top:0"><label>From plant<select id="pFrom">${ps.map(x=>`<option value="${x.id}"${x.id===p.id?' selected':''}>${esc(x.name)}${x.name!==SP[x.sp].n?' ('+SP[x.sp].n+')':''}</option>`).join('')}</select></label><label>Method<select id="pM">${SP[p.sp].pm.map(m=>`<option value="${m}">${METH[m].n}</option>`).join('')}</select></label><label>Number of cuttings<input id="pN" type="number" min="1" max="20" value="2"></label><div class="teach" id="pHow">${SP[p.sp].how} Roots in ${SP[p.sp].wk}.</div><button class="btn" type="submit">Start tracking</button></form>`);
 }
 function climSheet(){
@@ -780,6 +772,7 @@ function renderDoc(){
  const el=$('#doc');
  const pick=`<div class="pp">${S.plants.map(p=>`<button type="button" data-dpid="${p.id}" aria-pressed="${D.pid===p.id}"><i style="background-image:url('${esc(photo(p))}')"></i><span>${esc(p.name)}</span></button>`).join('')}</div>`;
  if(D.step==='pick'){
+  if(!S.plants.length){el.innerHTML='<p class="lead">Add a plant first, then come back to check what is wrong with it.</p><button class="btn" type="button" data-go="home">Go to my garden</button>';return}
   if(!D.pid){el.innerHTML=pick+'<p class="lead">Choose a plant to start.</p>';return}
   const ids=CATS.find(c=>c[0]===D.cat)[1];
   el.innerHTML=pick+`<div class="cats">${CATS.map(([c,l])=>{const n=l.filter(x=>D.sel.includes(x)).length;return `<button class="cat" type="button" data-dcat="${c}" aria-pressed="${c===D.cat}">${c}${n?' · '+n:''}</button>`}).join('')}</div>
@@ -853,7 +846,7 @@ function renderWall(){
  const n=Date.now(),grow=true,cloud=!!(user&&wallRows);S.wall=S.wall.filter(w=>w.exp>n);
  const hue=x=>`hsl(${[...String(x)].reduce((a,c)=>a*31+c.charCodeAt(0)>>>0,7)%360} 55% 42%)`;
  const list=cloud?wallRows.filter(r=>Date.parse(r.expires_at)>n).map(r=>({id:r.id,me:r.user_id===user.id,who:r.author,c:hue(r.user_id),t:r.body,exp:Date.parse(r.expires_at)})):S.wall;
- $('#wallNote').textContent=cloud?(list.length?'Live from growers using Tropiq':''):(CLOUD_OK?'Sample messages. Log in to talk with real growers.':'Sample messages');
+ $('#wallNote').textContent=cloud?(list.length?'Live from growers using Tropiq':''):(CLOUD_OK?'Log in to read and post messages with other growers.':'Community works on the live app.');
  $('#wallTtl').innerHTML=`<option value="2">Disappears in 2 hours</option><option value="24"${grow?' selected':' disabled'}>Disappears in 24 hours${grow?'':' (Grow)'}</option>`;
  $('#ttlNote').textContent='Free during launch: choose 2 or 24 hours.';
  $('#wall').innerHTML=list.map(w=>{const o=Math.max(.5,Math.min(1,(w.exp-n)/(3*3600e3)));return w.me?`<div class="msg me" style="opacity:${o}"><div class="bub"><p>${esc(w.t)}</p><small>You · disappears in ${left(w.exp-n)}${cloud?` · <button type="button" data-delmsg="${esc(w.id)}" style="border:0;background:none;color:inherit;text-decoration:underline;padding:0;font:inherit;cursor:pointer">delete</button>`:''}</small></div></div>`:`<div class="msg" style="opacity:${o}"><span class="av" style="background:${esc(w.c)}">${esc(w.who[0])}</span><div class="bub glass"><b>${esc(w.who)}</b><p>${esc(w.t)}</p><small>Disappears in ${left(w.exp-n)}</small></div></div>`}).join('')||'<p class="lead">All quiet. Messages disappear on their own.</p>';
@@ -1017,7 +1010,7 @@ document.addEventListener('click',e=>{
  else if(t.id==='addBtn')addSheet();
  else if(t.id==='vacBtn')vacSheet();
  else if(t.id==='climBtn')climSheet();
- else if(t.id==='reset'){if(d.sure){S=seed();S.started=true;save();render();toast('Demo reset.')}else{d.sure=1;t.textContent='Tap again to reset'}}
+ else if(t.id==='reset'){if(d.sure){S=seed();S.started=true;save();render();toast('Cleared.')}else{d.sure=1;t.textContent='Tap again to clear everything'}}
  else if(t.id==='tryBtn'){S.started=true;save();$('#splash').classList.add('out')}
  else if(t.id==='loginBtn'){S.started=true;save();$('#splash').classList.add('out');loginSheet('in')}
 });
