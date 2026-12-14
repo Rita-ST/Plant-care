@@ -885,6 +885,7 @@ let sb=null,user=null,syncT=null,syncing=false,wallRows=null,wallSub=null;
 const isId=x=>typeof x==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(x);
 const iso=t=>new Date(t).toISOString();
 const chk=r=>{if(r.error)throw r.error;return r};
+const errText=e=>{const m=(e&&e.message)||'';if(/invalid login/i.test(m))return 'Wrong email or password.';if(/already registered/i.test(m))return 'This email already has an account. Log in instead.';if(/rate limit/i.test(m))return 'Too many emails sent. Wait a little and try again.';if(/confirm/i.test(m))return 'Please confirm your email first (check your inbox).';return m&&m!=='{}'?m:'Could not reach the server. Check your internet and try again.'};
 function loadSB(){return new Promise((res,rej)=>{if(window.supabase)return res();const el=document.createElement('script');el.src='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js';el.onload=res;el.onerror=rej;document.head.appendChild(el)})}
 async function cloudInit(){
  if(!CLOUD_OK)return;
@@ -1012,7 +1013,7 @@ document.addEventListener('click',e=>{
  else if(d.syncnow!==undefined){pushAll().then(()=>onLogin()).catch(()=>{})}
  else if(d.wipe!==undefined){if(d.sure)wipeMyData();else{d.sure=1;t.textContent='Tap again: delete everything'}}
  else if(d.delmsg){sb.from('messages').delete().eq('id',d.delmsg).then(()=>loadWall())}
- else if(d.forgot!==undefined){const em=$('#lgE').value.trim();if(!em){$('#lgMsg').textContent='Type your email first.';return}sb.auth.resetPasswordForEmail(em,{redirectTo:SITE}).then(r=>{$('#lgMsg').textContent=r.error?r.error.message:'Check your email for a link to reset your password.'})}
+ else if(d.forgot!==undefined){const em=$('#lgE').value.trim();if(!em){$('#lgMsg').textContent='Type your email first.';return}sb.auth.resetPasswordForEmail(em,{redirectTo:SITE}).then(r=>{$('#lgMsg').textContent=r.error?errText(r.error):'Check your email for a link to reset your password.'})}
  else if(t.id==='addBtn')addSheet();
  else if(t.id==='vacBtn')vacSheet();
  else if(t.id==='climBtn')climSheet();
@@ -1047,9 +1048,9 @@ document.addEventListener('submit',e=>{
   if(CLOUD_OK){loginSheet('up');return}S.wall.unshift({id:uid(),me:1,who:S.user||'You',c:'#7ed957',t,exp:Date.now()+hrs*3600e3});$('#wallT').value='';emit('MessagePosted',null,{});toast(`Posted. It disappears in ${hrs} hours.`)}
  if(f.id==='suggest'){S.sg.unshift({n:$('#sgName').value.trim(),type:$('#sgType').value});f.reset();emit('PestSuggested');toast('Thanks. Sent for review.')}
  if(f.id==='logF'){const up=f.dataset.mode==='up',em=$('#lgE').value.trim(),pw=$('#lgP').value,msg=$('#lgMsg'),btn=f.querySelector('[type=submit]');btn.disabled=true;msg.textContent=up?'Creating your account…':'Logging in…';
-  const done=r=>{btn.disabled=false;if(r.error){msg.textContent=r.error.message;return}if(up){const nm=$('#lgN').value.trim();S.user=nm;saveLocal();if(!r.data.session){msg.textContent='Almost done: open the link we emailed to '+em+' to confirm your account, then log in.';return}}closeSheet()};
+  const done=r=>{btn.disabled=false;if(r.error){msg.textContent=errText(r.error);return}if(up){const nm=$('#lgN').value.trim();S.user=nm;saveLocal();if(!r.data.session){msg.textContent='Almost done: open the link we emailed to '+em+' to confirm your account, then log in.';return}}closeSheet()};
   (up?sb.auth.signUp({email:em,password:pw,options:{data:{name:$('#lgN').value.trim()},emailRedirectTo:SITE}}):sb.auth.signInWithPassword({email:em,password:pw})).then(done).catch(()=>{btn.disabled=false;msg.textContent='Could not reach the server. Check your connection.'})}
- if(f.id==='npF'){sb.auth.updateUser({password:$('#npP').value}).then(r=>{if(r.error)$('#npMsg').textContent=r.error.message;else{closeSheet();toast('Password changed.')}})}
+ if(f.id==='npF'){sb.auth.updateUser({password:$('#npP').value}).then(r=>{if(r.error)$('#npMsg').textContent=errText(r.error);else{closeSheet();toast('Password changed.')}})}
 });
 setInterval(()=>{if(view==='wall')renderWall()},30e3);
 
