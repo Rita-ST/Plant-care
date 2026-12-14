@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Tropiq plant care</title>
+<meta name="claude:search" content="A dark green plant care app prototype with full-screen photo backgrounds and a game-style heads-up display. It tracks houseplants, potted plants, garden beds and farm fields, reminds you to water, feed and check them, shows a care calendar per plant or for all plants, tracks propagation of cuttings, and runs a picture-based diagnosis by symptom category with a printable-style report. Similar to a plant tracker, plant doctor or garden calendar app.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500;700&family=Poppins:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--deep:#081a14;--bg:#0e2b22;--g2:#154734;--lime:#7ed957;--lime2:#a8ec7f;--cream:#f2ebd7;--mut:#a7b8ad;--line:rgba(242,235,215,.12);--glass:rgba(9,28,21,.68);--glass2:rgba(21,71,52,.55);--warn:#ffb547;--red:#ff7a6b;--blue:#6cc4ff;--sh:0 1px 0 rgba(242,235,215,.08) inset,0 24px 40px -20px rgba(0,0,0,.8),0 4px 10px rgba(0,0,0,.25)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--deep);color:var(--cream);font:15.5px/1.55 Poppins,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3,h4{margin:0;line-height:1.1;font-weight:600;letter-spacing:-.01em}
+.hud{font-family:Anton,Impact,sans-serif;font-weight:400;letter-spacing:.01em}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.bg{position:fixed;inset:0;z-index:0;background:var(--img,#0e2b22) center/cover}
+.bg::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(6,20,15,.25) 0%,rgba(6,20,15,.55) 30%,rgba(6,20,15,.86) 62%,rgba(6,20,15,.95) 100%)}
+.app{position:relative;z-index:1;max-width:760px;margin:0 auto;padding:max(14px,env(safe-area-inset-top)) 16px 130px}
+.bar{display:flex;align-items:center;gap:10px;margin-bottom:22px}
+.word{font:700 27px/1 Poppins,sans-serif;letter-spacing:-.04em;position:relative;padding-right:4px}
+.word i{font-style:normal;color:var(--lime)}
+.word svg{position:absolute;right:-7px;top:-12px;width:20px;height:20px}
+.bar .sp{flex:1}
+.glass{background:var(--glass);border:1px solid var(--line);backdrop-filter:blur(16px) saturate(1.2);-webkit-backdrop-filter:blur(16px) saturate(1.2)}
+.chip{border-radius:99px;padding:8px 14px;min-height:42px;font-weight:600;font-size:14px}
+.avb{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;padding:0}
+</style>
+<div class="bg" aria-hidden="true"></div>
+<div class="app">
+<div class="bar">
+  <span class="word">tropi<i>q</i><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20C4 9 11 3 22 2c0 11-7 18-18 18Z" fill="#7ed957"/><path d="M4 20 15 9" stroke="#0e2b22" stroke-width="1.6"/></svg></span>
+  <span class="sp"></span>
+  <button class="chip glass" id="climBtn" type="button">Winter · 1 °C</button>
+  <button class="avb glass" type="button" data-go="me" aria-label="Profile"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg></button>
+</div>
+
+<style>
+.view h2{font-size:24px}
+.sec{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:30px 0 12px}
+.lead{color:var(--mut);margin:4px 0 16px;max-width:60ch}
+.note{font-size:13px;color:var(--mut)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.card{border-radius:24px;box-shadow:var(--sh)}
+.btn{border:0;border-radius:16px;padding:11px 18px;min-height:46px;font-weight:600;color:#0b2018;background:linear-gradient(180deg,var(--lime2),var(--lime));box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 -3px 0 rgba(0,0,0,.18) inset,0 12px 22px -10px rgba(126,217,87,.7);transition:transform .15s}
+.btn:hover{transform:translateY(-2px)}.btn:active{transform:translateY(1px)}
+.btn:disabled{opacity:.45;transform:none}
+.btn.ghost{color:var(--cream);background:var(--glass2);border:1px solid var(--line);box-shadow:0 -3px 0 rgba(0,0,0,.2) inset,0 10px 20px -12px rgba(0,0,0,.8)}
+.btn.sm{padding:7px 14px;min-height:40px;font-size:14px}
+.tilt{transform-style:preserve-3d;transition:transform .35s cubic-bezier(.2,.8,.2,1),box-shadow .35s}
+.pop{transform:translateZ(36px)}
+.hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:18px;align-items:center;padding:22px;border-radius:30px}
+.hero h1{font-size:clamp(30px,6vw,46px)}
+.hero .sub{color:var(--mut);margin-top:6px}
+.ring{width:clamp(118px,25vw,146px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;box-shadow:0 18px 30px -12px rgba(126,217,87,.45),0 0 0 6px rgba(9,28,21,.6);position:relative}
+.ring::before{content:"";position:absolute;inset:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#1d5a43,#0a2219 70%);box-shadow:inset 0 6px 14px rgba(0,0,0,.6)}
+.ring div{position:relative;text-align:center;line-height:1}
+.ring b{font-size:clamp(34px,7vw,44px);display:block}.ring small{font-size:12px;color:var(--mut)}
+.stats{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.stats div{border-radius:18px;padding:10px 12px;background:rgba(242,235,215,.06);border:1px solid var(--line)}
+.stats b{display:block;font-size:24px;line-height:1.1}.stats small{color:var(--mut);font-size:12.5px}
+.stars{color:var(--lime);font-size:12px}
+.cats{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none}
+.cat{flex:none;border-radius:99px;padding:8px 16px;min-height:42px;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--glass)}
+.cat[aria-pressed=true]{background:var(--lime);color:#0b2018;border-color:var(--lime)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:16px;perspective:1000px}
+.pc{border:0;padding:0;text-align:left;border-radius:26px;height:250px;position:relative;overflow:hidden;background:#123 center/cover;box-shadow:var(--sh);color:var(--cream)}
+.pc::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 35%,rgba(5,18,13,.92))}
+.pc .in{position:absolute;inset:auto 0 0 0;padding:14px;z-index:2;transform:translateZ(40px)}
+.pc b{font-size:18px;display:block;line-height:1.15}.pc small{color:#cfd9d2;font-size:13px}
+.pc .hp{position:absolute;top:12px;right:12px;z-index:2;transform:translateZ(50px)}
+.pc .kind{position:absolute;top:14px;left:12px;z-index:2;transform:translateZ(50px)}
+.mini{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;box-shadow:0 10px 16px -6px rgba(0,0,0,.8)}
+.mini span{width:40px;height:40px;border-radius:50%;background:#0a2219;display:grid;place-items:center;font:15px Anton,sans-serif}
+.badge{display:inline-block;border-radius:99px;padding:3px 10px;font-size:12px;font-weight:600;background:rgba(242,235,215,.16);margin-top:6px}
+.badge.due{background:var(--lime);color:#0b2018}.badge.tox{background:rgba(255,122,107,.18);color:#ffb3a8}.badge.ok{background:rgba(126,217,87,.16);color:var(--lime2)}.badge.dk{background:rgba(5,18,13,.7);margin:0}
+.addc{border:2px dashed var(--line);border-radius:26px;background:rgba(9,28,21,.35);height:250px;font-weight:600;color:var(--mut)}
+.tasks{display:grid;gap:10px}
+.task{display:grid;grid-template-columns:54px minmax(0,1fr) auto;gap:12px;align-items:center;padding:10px 12px 10px 10px;border-radius:20px}
+.thumb{width:54px;height:54px;border-radius:15px;background:#123 center/cover;box-shadow:0 8px 14px -6px rgba(0,0,0,.7)}
+.task b{display:block;font-weight:600}.task small{color:var(--mut);font-size:13.5px}
+.tag{font:500 11.5px "JetBrains Mono",monospace;color:var(--lime)}
+.task.warn .tag{color:var(--warn)}
+.chk{width:46px;height:46px;border-radius:50%;border:2px solid var(--lime);background:radial-gradient(circle at 35% 30%,#1d5a43,#0a2219);box-shadow:0 8px 16px -6px rgba(0,0,0,.8);display:grid;place-items:center;color:var(--lime)}
+.chk:hover{background:var(--lime);color:#0b2018}
+.stage{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin:12px 0 6px}
+.stage i{height:10px;border-radius:6px;background:rgba(242,235,215,.12)}
+.stage i.on{background:linear-gradient(180deg,var(--lime2),var(--lime));box-shadow:0 4px 10px -2px rgba(126,217,87,.6)}
+.prop{display:grid;grid-template-columns:96px minmax(0,1fr);gap:14px;padding:12px;border-radius:24px;margin-bottom:12px}
+.prop .ph{height:120px;border-radius:18px;background:center/cover;box-shadow:0 12px 20px -10px rgba(0,0,0,.8);position:relative;overflow:hidden}
+.prop .ph::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(transparent,rgba(108,196,255,.45))}
+.prop h3{font-size:18px}
+.sug{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border-radius:20px;margin-bottom:10px;border-left:4px solid var(--warn)}
+.sug b{display:block}.sug small{color:var(--mut)}
+</style>
+<main>
+<section class="view" id="v-home">
+  <div class="hero glass card tilt">
+    <div class="pop"><h1 id="greet">Good afternoon</h1><div class="sub" id="heroSub"></div></div>
+    <div class="ring hud pop" id="ring"><div><b id="ringV">80</b><small>Garden health</small></div></div>
+    <div class="stats pop" id="stats"></div>
+  </div>
+  <div class="sec"><h2>My garden</h2><span class="note">Sample plants to try it out</span></div>
+  <div class="cats" id="pcats" role="group" aria-label="Garden categories"></div>
+  <div id="gardenBody"></div>
+  <div class="sec"><h2>Today</h2><button class="btn ghost sm" id="vacBtn" type="button">Vacation mode</button></div>
+  <div class="tasks" id="tasks"></div>
+</section>
+
+<style>
+.cf{display:flex;gap:8px;overflow-x:auto;padding:4px 2px 14px;scrollbar-width:none}
+.cf button{flex:none;display:flex;align-items:center;gap:8px;border-radius:99px;padding:5px 14px 5px 5px;min-height:44px;font-weight:600;font-size:14px;border:1px solid var(--line);background:var(--glass)}
+.cf button i{width:32px;height:32px;border-radius:50%;background:center/cover;flex:none}
+.cf button.all{padding-left:14px}
+.cf button[aria-pressed=true]{border-color:var(--lime);background:rgba(126,217,87,.16)}
+.cf button[aria-pressed=true]::after{content:"✓";color:var(--lime);font-weight:700}
+.cal{padding:16px;border-radius:26px}
+.calh{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px}
+.calh h3{font-size:22px}
+.nav{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:rgba(242,235,215,.06);font-size:20px}
+.dow,.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dow span{text-align:center;font-size:12px;color:var(--mut);padding-bottom:4px}
+.day{border:1px solid transparent;background:rgba(242,235,215,.05);border-radius:14px;min-height:62px;padding:6px 4px;display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:600;font-size:14px}
+.day.out{opacity:.3}
+.day.today{border-color:var(--lime);box-shadow:0 0 0 1px var(--lime) inset}
+.day[aria-pressed=true]{background:rgba(126,217,87,.22);border-color:var(--lime2);box-shadow:0 10px 18px -8px rgba(126,217,87,.6)}
+.dots{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;max-width:36px}
+.dots i{width:7px;height:7px;border-radius:50%}
+.dots i.p{background:transparent!important;border:1.5px solid currentColor}
+.key{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:12.5px;color:var(--mut)}
+.key span{display:flex;align-items:center;gap:6px}.key i{width:9px;height:9px;border-radius:50%}
+.agenda{display:grid;gap:8px;margin-top:14px}
+.ag{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;padding:8px 12px 8px 8px;border-radius:18px}
+.ag .thumb{width:44px;height:44px;border-radius:12px}
+.ag b{display:block;font-size:14.5px}.ag small{color:var(--mut);font-size:13px}
+.ag em{font-style:normal;font:500 11.5px "JetBrains Mono",monospace;padding:3px 8px;border-radius:8px}
+</style>
+<section class="view" id="v-cal" hidden>
+  <h2>Calendar</h2>
+  <p class="lead">Past care and the coming schedule. Pick plants to track, or tick all of them.</p>
+  <div class="cf" id="calF" role="group" aria-label="Plants shown"></div>
+  <div class="cal glass card">
+    <div class="calh"><button class="nav" type="button" data-mon="-1" aria-label="Previous month">‹</button><h3 id="calT"></h3><button class="nav" type="button" data-mon="1" aria-label="Next month">›</button></div>
+    <div class="dow"><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span></div>
+    <div class="days" id="calD"></div>
+    <div class="key"><span><i style="background:var(--blue)"></i>Water</span><span><i style="background:var(--warn)"></i>Feed</span><span><i style="background:var(--lime)"></i>Cuttings</span><span><i style="background:var(--red)"></i>Treatment</span><span><i style="border:1.5px solid var(--mut)"></i>Planned</span></div>
+  </div>
+  <h3 style="margin:22px 0 4px;font-size:18px" id="agT"></h3>
+  <div class="agenda" id="agenda"></div>
+</section>
+
+<style>
+.pp{display:flex;gap:10px;overflow-x:auto;padding:4px 2px 16px;scrollbar-width:none}
+.pp button{flex:none;width:104px;border-radius:20px;padding:0;border:2px solid transparent;overflow:hidden;background:var(--glass);text-align:left;box-shadow:var(--sh)}
+.pp button[aria-pressed=true]{border-color:var(--lime);box-shadow:0 0 0 4px rgba(126,217,87,.2),var(--sh)}
+.pp i{display:block;height:76px;background:center/cover}
+.pp span{display:block;padding:6px 10px 8px;font-size:13px;font-weight:600}
+.symg{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;perspective:900px}
+.sy{border:2px solid var(--line);border-radius:22px;padding:0;overflow:hidden;background:#0c2219;text-align:left;position:relative;box-shadow:var(--sh);transition:transform .2s,border-color .2s}
+.sy:hover{transform:translateY(-4px)}
+.sy svg{display:block;width:100%;height:auto;background:linear-gradient(160deg,#dfe9d6,#b9cdb1)}
+.sy span{display:block;padding:10px 12px 12px;font-weight:600;font-size:14px;line-height:1.3}
+.sy[aria-pressed=true]{border-color:var(--lime);box-shadow:0 0 0 4px rgba(126,217,87,.25),var(--sh)}
+.sy[aria-pressed=true]::after{content:"✓";position:absolute;top:10px;right:10px;width:30px;height:30px;border-radius:50%;background:var(--lime);color:#0b2018;display:grid;place-items:center;font-weight:700;box-shadow:0 6px 12px -4px rgba(0,0,0,.6)}
+.runbar{position:sticky;bottom:96px;z-index:4;margin-top:18px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 12px 12px 18px;border-radius:22px}
+.qbox{padding:22px;border-radius:24px;display:grid;grid-template-columns:minmax(0,1fr);gap:4px}
+.qbox h3{font-size:24px;margin:4px 0 16px}
+.qart{width:120px;border-radius:16px;overflow:hidden;margin-bottom:8px}
+.opts{display:grid;gap:10px}
+.opt{border:1px solid var(--line);background:rgba(242,235,215,.06);border-radius:16px;padding:14px 16px;text-align:left;min-height:52px;font-weight:500;transition:transform .15s,border-color .15s}
+.opt:hover{border-color:var(--lime);transform:translateX(4px)}
+.prog{display:flex;gap:6px;margin-bottom:14px}.prog i{flex:1;height:6px;border-radius:6px;background:var(--line)}.prog i.on{background:var(--lime)}
+/* the report: a paper sheet, deliberately unlike the rest of the app */
+.rep{background:#f6f1e3;color:#1d2a22;border-radius:8px 8px 26px 26px;box-shadow:0 30px 60px -24px rgba(0,0,0,.9);overflow:hidden}
+.reph{display:grid;grid-template-columns:76px minmax(0,1fr);gap:14px;align-items:center;padding:18px;background:#e9e1cb;border-bottom:2px dashed #cbbf9e}
+.reph i{width:76px;height:76px;border-radius:14px;background:center/cover}
+.reph h3{font:600 26px/1.1 "Source Serif 4",Georgia,serif;color:#12301f}
+.reph small{color:#5d6a5f;font-size:13px}
+.repb{padding:6px 18px 20px}
+.find{padding:16px 0;border-bottom:1px solid #e0d7bf;display:grid;grid-template-columns:80px minmax(0,1fr);gap:14px}
+.find .art{width:80px;border-radius:12px;overflow:hidden}
+.find h4{font:600 21px/1.15 "Source Serif 4",Georgia,serif;color:#12301f}
+.find p{margin:4px 0 8px;font-size:14.5px}
+.find ol{margin:0;padding-left:18px;font-size:14.5px}
+.sevb{display:flex;align-items:center;gap:8px;font:600 12px "JetBrains Mono",monospace;margin:2px 0 4px}
+.sevb b{display:flex;gap:3px}.sevb b i{width:18px;height:6px;border-radius:3px;background:#d8cfb6}
+.rx{margin-top:14px;padding:14px;border-radius:14px;background:#12301f;color:var(--cream)}
+.rx h4{font-size:15px;margin-bottom:8px;color:var(--lime2)}
+.rx div{padding:6px 0;border-top:1px solid rgba(242,235,215,.12);font-size:14.5px}
+.rescue{margin-top:14px;padding:14px;border-radius:14px;border:2px solid #d14b3a;background:#fbe9e3;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center}
+.rescue b{color:#8e2617}
+textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:16px;background:rgba(0,0,0,.3);padding:12px;font:13px/1.5 "JetBrains Mono",monospace}
+</style>
+<section class="view" id="v-doc" hidden>
+  <h2>Diagnosis</h2>
+  <p class="lead">Choose the plant, then tap every picture that matches what you see.</p>
+  <div id="doc"></div>
+</section>
+
+<style>
+.banner{height:190px;border-radius:26px;background:linear-gradient(180deg,rgba(0,0,0,.05),rgba(5,18,13,.9)),url(img/learn.jpg) center/cover;display:flex;align-items:end;padding:18px;margin-bottom:16px;box-shadow:var(--sh)}
+.banner h2{font-size:32px}
+.search{width:100%;border:1px solid var(--line);border-radius:16px;padding:12px 16px;font-size:16px;margin-bottom:14px}
+.lib{display:grid;gap:12px}
+.lc{display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;padding:12px;border-radius:22px;align-items:start}
+.lc.np{grid-template-columns:minmax(0,1fr);padding:16px}
+.lc .la{display:block;border-radius:16px;overflow:hidden;height:86px;background:center/cover}
+.lc h3{font-size:18px}.lc p{margin:4px 0;font-size:14.5px}
+.latin{font-style:italic;color:var(--mut);font-size:13.5px}
+.toggle{display:flex;align-items:center;gap:10px;font-weight:500;min-height:44px;margin-bottom:6px}
+.toggle input{width:22px;height:22px;accent-color:var(--lime)}
+.form{display:grid;gap:12px;padding:18px;border-radius:24px;margin-top:22px}
+.form label,.field{display:grid;gap:5px;font-weight:600;font-size:13.5px}
+.form input,.form select,.field input,.field select{border:1px solid var(--line);border-radius:14px;padding:10px 12px;font-size:16px;background:rgba(0,0,0,.3);min-height:46px;font-weight:400}
+select option{background:#0e2b22}
+</style>
+<section class="view" id="v-learn" hidden>
+  <div class="banner"><h2>Learn</h2></div>
+  <div class="cats" id="lcats" role="group" aria-label="Library categories"></div>
+  <label class="toggle"><input type="checkbox" id="petSafe"> I have pets or small children</label>
+  <input class="search glass" id="libQ" type="search" placeholder="Search the library">
+  <div class="lib" id="lib"></div>
+  <form class="form glass" id="suggest">
+    <h3>Spotted something new?</h3>
+    <p class="note" style="margin:0">Suggest a pest, weed or disease. Once reviewed, it is added and tracked for everyone.</p>
+    <label>Name or description<input id="sgName" required placeholder="e.g. tiny green bugs on new shoots"></label>
+    <label>Category<select id="sgType"><option>Pest</option><option>Weed</option><option>Disease</option></select></label>
+    <label>Photo<input id="sgPhoto" type="file" accept="image/*"></label>
+    <button class="btn" type="submit">Send for review</button>
+    <div id="sgList" class="tasks"></div>
+  </form>
+</section>
+
+<style>
+.compose{display:grid;gap:10px;padding:14px;border-radius:24px;margin-bottom:18px}
+.compose textarea{min-height:76px;font:15px Poppins,sans-serif}
+.compose select{border:1px solid var(--line);border-radius:14px;padding:10px;min-height:46px;background:rgba(0,0,0,.3);font-size:14px}
+.msgs{display:grid;gap:14px}
+.msg{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:end;transition:opacity .6s}
+.msg.me{grid-template-columns:minmax(0,1fr)}
+.av{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-weight:700;color:#fff;box-shadow:0 8px 16px -8px rgba(0,0,0,.8)}
+.bub{padding:12px 16px;border-radius:22px 22px 22px 6px;box-shadow:var(--sh)}
+.me .bub{border-radius:22px 22px 6px 22px;background:linear-gradient(180deg,var(--lime2),var(--lime));color:#0b2018;justify-self:end;max-width:85%}
+.me .bub small{color:#21452f}
+.bub b{font-size:14px}.bub p{margin:2px 0 4px}.bub small{color:var(--mut);font-size:12.5px}
+.lock{margin-top:22px;border-radius:26px;padding:20px;background:linear-gradient(135deg,rgba(126,217,87,.25),rgba(21,71,52,.7));border:1px solid rgba(126,217,87,.35)}
+</style>
+<section class="view" id="v-wall" hidden>
+  <h2>Community</h2>
+  <p class="lead">Short-lived messages for growers. Ask a question, share progress, warn about a pest nearby.</p>
+  <form class="compose glass" id="wallF">
+    <textarea id="wallT" maxlength="240" placeholder="Say something to other growers…" required></textarea>
+    <div class="row"><select id="wallTtl" aria-label="Disappears after"></select><button class="btn" type="submit">Post</button></div>
+    <div class="note" id="ttlNote"></div>
+  </form>
+  <div class="note" style="margin-bottom:10px">Sample messages</div>
+  <div class="msgs" id="wall"></div>
+  <div class="lock"><h3>Friends and groups</h3><p style="margin:6px 0 12px">Add friends, share plant journals and run a group for your street, school or farm. Posts stay for 24 hours. Part of Grow.</p><button class="btn" type="button" data-go="me">See plans</button></div>
+</section>
+
+<style>
+.pane{padding:18px;border-radius:24px;margin-bottom:14px}
+.pane h3{font-size:19px;margin-bottom:10px}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.plan{border-radius:20px;padding:16px;background:rgba(242,235,215,.06);border:1px solid var(--line)}
+.plan.hot{background:linear-gradient(160deg,rgba(126,217,87,.3),rgba(21,71,52,.8));border-color:rgba(126,217,87,.5)}
+.plan h4{font-size:20px}.plan ul{padding-left:18px;margin:8px 0 0;font-size:14px}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:10px}
+.gal button,.gal label{border:3px solid transparent;border-radius:18px;height:120px;background:#123 center/cover;padding:0;display:flex;align-items:end;overflow:hidden;cursor:pointer;box-shadow:var(--sh)}
+.gal span{width:100%;padding:4px 8px;font-size:12px;font-weight:600;background:linear-gradient(transparent,rgba(0,0,0,.75))}
+.gal [aria-pressed=true]{border-color:var(--lime)}
+.gal label{justify-content:center;align-items:center;color:var(--mut);font-weight:600;font-size:13px;text-align:center;border:2px dashed var(--line);box-shadow:none;background:none}
+.log{display:grid;gap:6px;font-size:13.5px;max-height:320px;overflow:auto}
+.log div{display:grid;grid-template-columns:86px minmax(0,1fr);gap:10px;padding:8px 12px;border-radius:12px;background:rgba(242,235,215,.05)}
+.log code{font:500 12px "JetBrains Mono",monospace;color:var(--lime)}
+.log span{color:var(--mut)}
+</style>
+<section class="view" id="v-me" hidden>
+  <h2>Profile</h2>
+  <p class="lead" id="meLead"></p>
+  <div class="pane glass" id="acct"></div>
+  <div class="pane glass"><h3>Background</h3><div class="gal" id="gal"></div><p class="note" style="margin:10px 0 0">"Follow the season" changes the photo by itself through the year.</p></div>
+  <div class="pane glass"><h3>Climate</h3><p class="note" id="climNow" style="margin:-4px 0 12px"></p><button class="btn ghost" type="button" data-clim>Change climate</button></div>
+  <div class="pane glass"><h3>Plans</h3><div class="plans">
+    <div class="plan"><h4>Seedling</h4><b>Free</b><ul><li>5 plants</li><li>Reminders, calendar, diagnosis</li><li>3 propagations</li><li>Community posts last 2 hours</li></ul></div>
+    <div class="plan hot"><h4>Grow</h4><b>Paid</b><ul><li>Unlimited plants and cuttings</li><li>ESP32 sensors</li><li>Friends and groups</li><li>Posts last 24 hours</li><li>Vacation mode, AI prompts</li></ul></div>
+    <div class="plan"><h4>Farm</h4><b>Paid</b><ul><li>Fields and beds by area</li><li>Rain and crop calendar</li><li>Pest outbreak map</li><li>Team members</li></ul></div>
+  </div>
+  <label class="toggle" style="margin-top:12px"><input type="checkbox" id="planT"> Preview as a Grow member</label>
+  <p class="note" style="margin:0">Prices still to decide, with local pricing and mobile money in Eswatini.</p></div>
+  <div class="pane glass"><h3>Event log</h3><p class="note" style="margin:-4px 0 10px">Every action is an event. Schedules and the calendar are worked out from this log.</p><div class="log" id="log"></div></div>
+  <button class="btn ghost" type="button" id="reset">Reset demo data</button>
+</section>
+</main>
+
+<style>
+.dock{position:fixed;z-index:5;left:0;right:0;bottom:max(14px,env(safe-area-inset-bottom));display:flex;justify-content:center;gap:clamp(8px,3vw,18px);pointer-events:none}
+.nb{pointer-events:auto;border:1px solid var(--line);width:60px;height:60px;border-radius:20px;display:grid;place-items:center;background:linear-gradient(180deg,#1a4a39,#0b2219);color:var(--mut);box-shadow:0 1px 0 rgba(242,235,215,.15) inset,0 -4px 0 rgba(0,0,0,.35) inset,0 18px 26px -10px rgba(0,0,0,.9);transition:transform .25s;position:relative;animation:bob 4s ease-in-out infinite}
+.nb:nth-child(2){animation-delay:-.8s}.nb:nth-child(3){animation-delay:-1.6s}.nb:nth-child(4){animation-delay:-2.4s}.nb:nth-child(5){animation-delay:-3.2s}
+@keyframes bob{50%{transform:translateY(-4px)}}
+.nb svg{width:26px;height:26px}
+.nb span{position:absolute;bottom:-19px;font-size:11px;font-weight:600;color:var(--cream);white-space:nowrap;opacity:0;transition:opacity .2s}
+.nb[aria-current=page]{background:linear-gradient(180deg,var(--lime2),var(--lime));color:#0b2018;transform:translateY(-10px);animation:none;box-shadow:0 1px 0 rgba(255,255,255,.5) inset,0 -4px 0 rgba(0,0,0,.2) inset,0 22px 30px -10px rgba(126,217,87,.7)}
+.nb[aria-current=page] span{opacity:1}
+</style>
+<nav class="dock" aria-label="Main">
+  <button class="nb" type="button" data-go="home" aria-current="page" aria-label="Garden"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 21v-8M12 13C12 7 7 5 3 6c0 5 4 8 9 7ZM12 11c0-5 4-7 9-6 0 5-4 7-9 6Z"/></svg><span>Garden</span></button>
+  <button class="nb" type="button" data-go="cal" aria-label="Calendar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Calendar</span></button>
+  <button class="nb" type="button" data-go="doc" aria-label="Diagnosis"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 12h4l2-5 4 10 2-5h6"/></svg><span>Diagnosis</span></button>
+  <button class="nb" type="button" data-go="learn" aria-label="Learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 5h6a2 2 0 0 1 2 2v13a2 2 0 0 0-2-2H4ZM20 5h-6a2 2 0 0 0-2 2v13a2 2 0 0 1 2-2h6Z"/></svg><span>Learn</span></button>
+  <button class="nb" type="button" data-go="wall" aria-label="Community"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 5h16v11H9l-5 4Z"/></svg><span>Community</span></button>
+</nav>
+</div>
+
+<style>
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(2,8,6,.6);display:flex;align-items:flex-end;justify-content:center}
+.sheet[hidden]{display:none}
+.sbox{background:linear-gradient(180deg,#123a2d,#0a2219 40%);border:1px solid var(--line);width:min(720px,100%);max-height:92%;overflow:auto;border-radius:30px 30px 0 0;padding:0 0 34px;animation:up .28s cubic-bezier(.2,.8,.2,1)}
+@keyframes up{from{transform:translateY(50px);opacity:0}}
+.sin{padding:0 18px}
+.shead{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:18px}
+.shead h2{font-size:24px}
+.x{border:1px solid var(--line);background:rgba(242,235,215,.08);border-radius:50%;width:44px;height:44px;font-size:22px;flex:none}
+.cover{height:260px;margin:0 14px 10px;border-radius:26px;background:center/cover;position:relative;box-shadow:0 30px 40px -24px rgba(0,0,0,.9)}
+.cover label{position:absolute;right:12px;bottom:12px;padding:8px 14px;border-radius:99px;font-weight:600;font-size:13.5px;cursor:pointer}
+.cover input{position:absolute;opacity:0;width:1px;height:1px}
+.cover .mini{position:absolute;left:14px;bottom:14px;width:64px;height:64px}.cover .mini span{width:50px;height:50px;font-size:19px}
+.nm{display:flex;gap:8px;align-items:center}
+.nm input{flex:1;border:1px solid transparent;background:none;font:600 26px Poppins,sans-serif;padding:4px 8px;border-radius:12px;min-height:46px;margin-left:-8px}
+.nm input:hover,.nm input:focus{border-color:var(--line);background:rgba(0,0,0,.25)}
+.stat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}
+.stat div{border-radius:18px;padding:12px;background:rgba(242,235,215,.06);border:1px solid var(--line)}
+.stat b{display:block;font-size:22px;line-height:1.1}.stat small{color:var(--mut);font-size:12.5px}
+.why{display:grid;gap:8px}
+.why div{display:grid;grid-template-columns:minmax(0,1.4fr) 56px minmax(0,1fr);gap:8px;align-items:center;font-size:14px}
+.why em{font-style:normal;font-weight:600;text-align:right}
+.wb{height:10px;border-radius:9px;background:rgba(242,235,215,.08);position:relative}
+.wb i{position:absolute;top:0;bottom:0;border-radius:9px}
+.alert{background:rgba(255,181,71,.12);border:1px solid rgba(255,181,71,.3);border-radius:16px;padding:11px 14px;margin:8px 0;font-size:14.5px}
+.teach{background:rgba(242,235,215,.06);border:1px solid var(--line);border-radius:18px;padding:14px}
+.hist{display:grid;gap:6px;font-size:13.5px;color:var(--mut)}
+.sensor{border-radius:22px;padding:16px;background:linear-gradient(160deg,rgba(108,196,255,.22),rgba(21,71,52,.6));border:1px solid rgba(108,196,255,.3)}
+h3.sh{margin:22px 0 8px;font-size:17px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mode{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0 14px}
+.mode button{border:1px solid var(--line);background:rgba(242,235,215,.05);border-radius:16px;min-height:52px;font-weight:600;padding:8px}
+.mode button[aria-pressed=true]{border-color:var(--lime);background:rgba(126,217,87,.14)}
+#toast{position:fixed;z-index:40;left:50%;bottom:110px;transform:translateX(-50%);background:#f2ebd7;color:#0b2018;padding:11px 18px;border-radius:16px;font-weight:600;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90%;box-shadow:0 16px 30px -10px rgba(0,0,0,.8)}
+#toast.on{opacity:1}
+#hudmsg{position:fixed;z-index:45;inset:0;display:grid;place-items:center;pointer-events:none;opacity:0}
+#hudmsg.on{animation:hudin 1.9s cubic-bezier(.2,.8,.2,1)}
+@keyframes hudin{0%{opacity:0;transform:scale(1.4)}12%{opacity:1;transform:scale(1)}80%{opacity:1}100%{opacity:0;transform:scale(.98)}}
+#hudmsg div{text-align:center;padding:18px 40px;background:linear-gradient(90deg,transparent,rgba(5,18,13,.85) 20%,rgba(5,18,13,.85) 80%,transparent);width:100%}
+#hudmsg b{display:block;font:clamp(48px,11vw,84px)/1 Anton,Impact,sans-serif;color:var(--lime);text-shadow:0 3px 0 #0b2018,0 0 30px rgba(126,217,87,.45)}
+#hudmsg span{font-weight:600}
+</style>
+<div class="sheet" id="sheet" hidden><div class="sbox" role="dialog" aria-modal="true" id="sbox"></div></div>
+<div id="toast" role="status"></div>
+<div id="hudmsg" aria-hidden="true"><div><b id="hudB">Watered</b><span id="hudS"></span></div></div>
+
+<style>
+#splash{position:fixed;inset:0;z-index:50;display:grid;place-items:center;background:linear-gradient(180deg,rgba(6,20,15,.3),rgba(6,20,15,.92)),var(--img,#0e2b22) center/cover;transition:opacity .5s}
+#splash.out{opacity:0;pointer-events:none}
+.sp-in{display:grid;justify-items:center;gap:12px;text-align:center;padding:24px}
+.sp-ic{width:120px;height:120px;border-radius:32px;background:linear-gradient(160deg,#154734,#0e2b22);display:grid;place-items:center;box-shadow:0 1px 0 rgba(255,255,255,.12) inset,0 30px 50px -16px rgba(0,0,0,.9),0 0 0 1px var(--line);animation:spin .9s cubic-bezier(.2,.9,.3,1.2) both}
+@keyframes spin{from{transform:perspective(600px) rotateY(-90deg) scale(.6);opacity:0}}
+.sp-ic b{font:700 70px/1 Poppins,sans-serif;color:var(--cream);position:relative}
+.sp-ic svg{position:absolute;width:34px;height:34px;right:-18px;top:-8px}
+.sp-word{font:700 54px/1 Poppins,sans-serif;letter-spacing:-.04em;animation:rise .6s .6s both}.sp-word i{font-style:normal;color:var(--lime)}
+.sp-tag{color:var(--mut);animation:rise .6s .8s both}
+@keyframes rise{from{opacity:0;transform:translateY(16px)}}
+.sp-btns{display:grid;gap:10px;width:min(320px,82vw);margin-top:12px;animation:rise .6s 1.1s both}
+.sp-btns button{min-height:52px;font-size:16px}
+</style>
+<div id="splash">
+  <div class="sp-in">
+    <div class="sp-ic"><b>t<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20C4 9 11 3 22 2c0 11-7 18-18 18Z" fill="#7ed957"/><path d="M4 20 15 9" stroke="#0e2b22" stroke-width="1.6"/></svg></b></div>
+    <div class="sp-word">tropi<i>q</i></div>
+    <div class="sp-tag">Care, diagnosis and propagation for every plant</div>
+    <div class="sp-btns" id="spBtns" hidden><button class="btn" type="button" id="tryBtn">Try it first</button><button class="btn ghost" type="button" id="loginBtn">Log in</button></div>
+  </div>
+</div>
+
+<script>
+{
+const DAY=864e5,K='tropiq.v4';
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const sod=t=>{const d=new Date(t);d.setHours(0,0,0,0);return d.getTime()};
+const dd=(a,b)=>Math.round((sod(b)-sod(a))/DAY);
+const fmt=t=>new Date(t).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'});
+const rel=n=>n<0?`${-n} day${n<-1?'s':''} late`:n===0?'today':n===1?'tomorrow':`in ${n} days`;
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+
+// where a plant grows decides its default picture
+const PLACE={indoor:{n:'Indoor',img:'img/jungle.jpg'},pot:{n:'Pot',img:'img/default-plant.jpg'},garden:{n:'Garden',img:'img/spring.jpg'},farm:{n:'Farm',img:'img/farm.jpg'}};
+const ground=p=>p.place==='garden'||p.place==='farm';
+const photo=p=>(p&&p.photo)||PLACE[(p&&p.place)||'pot'].img;
+
+const SP={
+ monstera:{n:'Monstera',l:'Monstera deliciosa',days:9,feed:30,dry:'the top 5 cm are dry',light:'Bright, indirect',hum:'60%+',temp:'18–30 °C',dryPct:35,tox:'Toxic to cats, dogs and people if chewed (calcium oxalate crystals).',fact:'Splits and holes appear as it matures and gets more light. A moss pole gives bigger leaves.',tender:true,pm:['water','moss','soil'],how:'Cut 1 cm below a node, ideally one with an aerial root. Keep one leaf per cutting.',wk:'2–4 weeks'},
+ pothos:{n:'Golden pothos',l:'Epipremnum aureum',days:8,feed:30,dry:'the top 3 cm are dry',light:'Low to bright, indirect',hum:'40%+',temp:'16–30 °C',dryPct:30,tox:'Toxic to cats and dogs if chewed.',fact:'Leaves grow much bigger when it climbs instead of trailing.',tender:true,pm:['water','soil'],how:'Cut below a node with 2–3 leaves. Remove the lowest leaf so the node sits in water.',wk:'1–3 weeks'},
+ snake:{n:'Snake plant',l:'Dracaena trifasciata',days:18,feed:60,dry:'the soil is completely dry',light:'Low to bright',hum:'Any',temp:'15–30 °C',dryPct:15,tox:'Mildly toxic to cats and dogs.',fact:'Opens its pores at night to save water, so it forgives forgetful owners.',tender:true,pm:['division','leaf'],how:'Divide at the roots when repotting, or cut a leaf into 8 cm pieces and let them callus before planting.',wk:'4–8 weeks'},
+ zz:{n:'ZZ plant',l:'Zamioculcas zamiifolia',days:18,feed:60,dry:'the soil is completely dry',light:'Low to bright, indirect',hum:'Any',temp:'15–28 °C',dryPct:15,tox:'Toxic to pets and people if chewed.',fact:'Stores water in potato-like rhizomes under the soil.',tender:true,pm:['division','leaf','water'],how:'Divide rhizomes, or root a stem in water. Very slow.',wk:'2–4 months'},
+ lily:{n:'Peace lily',l:'Spathiphyllum',days:6,feed:42,dry:'the top 2 cm are dry',light:'Medium, indirect',hum:'50%+',temp:'18–28 °C',dryPct:40,tox:'Toxic to cats and dogs if chewed.',fact:'Droops dramatically when thirsty and recovers within hours of a drink.',tender:true,pm:['division'],how:'Split the clump at repotting, keeping roots and 2–3 leaves on each piece.',wk:'3–4 weeks to settle'},
+ fiddle:{n:'Fiddle leaf fig',l:'Ficus lyrata',days:9,feed:30,dry:'the top 5 cm are dry',light:'Bright, some sun',hum:'40%+',temp:'18–29 °C',dryPct:35,tox:'Sap is irritating; toxic to pets if chewed.',fact:'Hates being moved. Turn it a quarter turn each month instead.',tender:true,pm:['water','soil'],how:'Take a 20–30 cm tip cutting with 2 leaves; rinse the milky sap before rooting.',wk:'4–6 weeks'},
+ calathea:{n:'Calathea',l:'Goeppertia',days:6,feed:30,dry:'the top 2 cm are dry, never soggy',light:'Medium, indirect',hum:'60%+',temp:'18–27 °C',dryPct:45,tox:'',fact:'Folds its leaves up at night. Brown tips often mean hard tap water.',tender:true,pm:['division'],how:'Only by division: split the root ball into clumps in spring.',wk:'3–4 weeks to settle'},
+ spider:{n:'Spider plant',l:'Chlorophytum comosum',days:7,feed:30,dry:'the top 3 cm are dry',light:'Bright, indirect',hum:'Any',temp:'13–27 °C',dryPct:30,tox:'',fact:'Makes baby plantlets you can root and give away.',tender:false,pm:['water','soil'],how:'Snip a plantlet with root nubs and set its base in water or moist soil.',wk:'1–2 weeks'},
+ aloe:{n:'Aloe vera',l:'Aloe vera',days:18,feed:90,dry:'the soil is completely dry',light:'Bright, direct sun',hum:'Low',temp:'13–30 °C',dryPct:10,tox:'Toxic to cats and dogs if eaten.',fact:'Its gel is stored water, so soggy soil rots it fast.',tender:true,pm:['division'],how:'Separate pups with their own roots, let them dry a day, pot in gritty mix.',wk:'2–3 weeks'},
+ rose:{n:'Rose',l:'Rosa',days:4,feed:21,dry:'the top 3 cm are dry',light:'Full sun, 6 h or more',hum:'Any',temp:'10–28 °C',dryPct:35,tox:'',fact:'Water the soil, not the leaves, to avoid black spot. Thorns are the only hazard.',tender:false,pm:['soil'],how:'Take 20 cm cuttings of this year\'s stems, strip the lower leaves, plant deep in moist soil.',wk:'6–8 weeks'},
+ basil:{n:'Basil',l:'Ocimum basilicum',days:3,feed:21,dry:'the top 1 cm is dry',light:'Full sun',hum:'Any',temp:'18–30 °C',dryPct:45,tox:'',fact:'Pinch off the tops before it flowers to keep the leaves coming.',tender:true,pm:['water'],how:'10 cm tip cuttings in water on a sunny sill.',wk:'1–2 weeks'},
+ tomato:{n:'Tomato',l:'Solanum lycopersicum',days:3,feed:14,dry:'the soil starts to dry; keep it even',light:'Full sun',hum:'Any',temp:'18–32 °C',dryPct:45,tox:'Leaves and stems are toxic to pets.',fact:'Uneven watering causes blossom-end rot, the black patch on the fruit.',tender:true,pm:['water','soil'],how:'Root the side shoots you pinch out, in water or soil.',wk:'1–2 weeks'},
+ maize:{n:'Maize',l:'Zea mays',days:5,feed:30,dry:'the top 5 cm are dry',light:'Full sun',hum:'Any',temp:'18–33 °C',dryPct:35,tox:'',fact:'Needs the most water at tasselling and silking. Missing water then costs grain.',tender:true,pm:[],how:'Grown from seed only.',wk:''}
+};
+const METH={water:{n:'Water',chg:5,act:'Change the water'},moss:{n:'Sphagnum moss',chg:4,act:'Check moss is moist'},soil:{n:'Soil',chg:3,act:'Check soil moisture'},leaf:{n:'Leaf cuttings',chg:5,act:'Check soil moisture'},division:{n:'Division',chg:4,act:'Check soil moisture'}};
+const STAGES=['Cutting taken','Rooting','Roots 2–5 cm','Ready to pot','Potted'];
+const LOCS={waw:{n:'Warsaw',full:'Warsaw, Poland',lat:52.2,out:{t:1,h:86,rain:3},in:{t:21,h:36}},mbb:{n:'Mbabane',full:'Mbabane, Eswatini',lat:-26.3,out:{t:29,h:62,rain:14},in:{t:26,h:55}}};
+const SEAS=['winter','winter','spring','spring','spring','summer','summer','summer','autumn','autumn','autumn','winter'];
+const SEASBG={spring:'bird',summer:'summer',autumn:'autumn',winter:'winter'};
+const BGS=[{k:'auto',n:'Follow the season'},{k:'spring',n:'Spring'},{k:'summer',n:'Summer'},{k:'autumn',n:'Autumn'},{k:'winter',n:'Winter'}];
+
+// symptom pictures (illustrations, so no copyrighted photos are copied)
+const LEAF='M60 86C22 76 14 34 60 8c46 26 38 68 0 78Z';
+const leafBase=(fill)=>`<path d="${LEAF}" fill="${fill}"/><path d="M60 84V12M60 40l-18-10M60 40l18-10M60 58l-20-10M60 58l20-10" stroke="#2c6a3a" stroke-width="2" fill="none" opacity=".7"/>`;
+const ART={
+ yellow:`<defs><linearGradient id="gy" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#e9c93a"/><stop offset=".55" stop-color="#cbbf3f"/><stop offset="1" stop-color="#5e9e47"/></linearGradient></defs>${leafBase('url(#gy)')}<ellipse cx="46" cy="62" rx="9" ry="6" fill="#f2d64a"/>`,
+ crispy:`${leafBase('#4f9a45')}<path d="M60 8c-12 7-22 14-28 22M60 8c12 7 22 14 28 22" stroke="#8a5a2b" stroke-width="7" fill="none" stroke-linecap="round"/><path d="M60 8 52 20h16Z" fill="#8a5a2b"/><path d="M22 60c2 8 6 14 12 18" stroke="#a46b33" stroke-width="5" fill="none" stroke-linecap="round"/>`,
+ spots:`${leafBase('#4f9a45')}${[[44,36],[70,50],[52,66],[76,30]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="9" fill="#e5d24c"/><circle cx="${x}" cy="${y}" r="5.5" fill="#2e2219"/>`).join('')}`,
+ droop:`<path d="M60 90V30" stroke="#3d7a3a" stroke-width="4"/><g fill="#6c9a45"><path d="M60 34C40 36 24 50 22 74c12-6 26-18 38-40Z"/><path d="M60 34c20 2 36 16 38 40-12-6-26-18-38-40Z"/><path d="M60 52C46 56 36 68 36 84c10-6 20-16 24-32Z"/></g>`,
+ curl:`<path d="M30 80C18 50 34 18 64 12c26-4 38 20 26 36-8 10-24 8-26-2-2-8 8-12 12-6" fill="none" stroke="#3d7a3a" stroke-width="3"/><path d="M30 80C18 50 34 18 64 12c26-4 38 20 26 36-8 10-24 8-26-2-2-8 8-12 12-6 0 16-20 30-46 40Z" fill="#5a9a46"/>`,
+ mushy:`<rect x="20" y="64" width="80" height="26" fill="#6b4a33"/><path d="M54 64V20h12v44Z" fill="#4f8a40"/><path d="M53 64c0-10 1-18 4-24h6c3 6 4 14 4 24Z" fill="#3a2a1d"/><ellipse cx="60" cy="64" rx="12" ry="4" fill="#2a1d13"/><path d="M66 22c14-6 26-4 32 4-12 4-22 2-32-4ZM54 30c-14-6-26-4-32 4 12 4 22 2 32-4Z" fill="#5a9a46"/>`,
+ smell:`<path d="M10 90c10-20 90-20 100 0Z" fill="#5a3d28"/><g stroke="#6b7a3a" stroke-width="3" fill="none" stroke-linecap="round"><path d="M40 64c-6-8 6-12 0-20s6-12 0-20"/><path d="M60 60c-6-8 6-12 0-20s6-12 0-20"/><path d="M80 64c-6-8 6-12 0-20s6-12 0-20"/></g>`,
+ rootbound:`<path d="M28 18h64l-8 52H36Z" fill="#c9734a"/><rect x="24" y="12" width="72" height="10" rx="3" fill="#a85a35"/><g stroke="#e6d3a8" stroke-width="3" fill="none" stroke-linecap="round"><path d="M50 70c-4 8-12 10-16 18"/><path d="M60 70c0 8 4 12 2 20"/><path d="M70 70c4 8 12 8 18 16"/><path d="M56 70c-2 6-8 8-8 16"/></g>`,
+ mites:`${leafBase('#5f9a4a')}<g stroke="#fff" stroke-width=".9" opacity=".9" fill="none"><path d="M36 30 84 64M40 62 82 26M60 14v66M30 46h60"/><circle cx="60" cy="46" r="12"/><circle cx="60" cy="46" r="22"/></g>${[[50,40],[66,52],[58,58],[72,38],[46,54],[64,30]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.8" fill="#c2412d"/>`).join('')}`,
+ mealy:`<path d="M58 92V8" stroke="#3d7a3a" stroke-width="7"/><path d="M58 40C40 30 26 34 20 44c14 4 26 2 38-4ZM58 62c18-10 32-6 38 4-14 4-26 2-38-4Z" fill="#5a9a46"/>${[[56,38,8],[62,44,6],[57,62,7],[52,70,5],[63,24,5]].map(([x,y,r])=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#fbfaf4"/>`).join('')}`,
+ gnats:`<path d="M10 90c10-20 90-20 100 0Z" fill="#4a3424"/>${[[40,40],[62,30],[78,48],[52,58],[30,22],[86,20]].map(([x,y])=>`<g transform="translate(${x} ${y})"><ellipse rx="3" ry="1.8" fill="#151515"/><ellipse cx="-2" cy="-3" rx="3" ry="1.6" fill="#9fb3b8" opacity=".8"/><ellipse cx="2" cy="-3" rx="3" ry="1.6" fill="#9fb3b8" opacity=".8"/></g>`).join('')}`,
+ scale:`<path d="M60 92V8" stroke="#6b8a3a" stroke-width="10" stroke-linecap="round"/>${[[58,24],[63,36],[57,50],[62,64],[58,78]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="5" ry="4" fill="#7a4a24"/><ellipse cx="${x-1}" cy="${y-1}" rx="2" ry="1.4" fill="#a8743f"/>`).join('')}`,
+ thrips:`${leafBase('#5a9a46')}<g stroke="#e8eef0" stroke-width="2.4" stroke-linecap="round" opacity=".85"><path d="M40 40l10 4M66 30l12 6M44 60l14 2M70 56l10-2"/></g>${[[56,46],[72,44]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="1.4" ry="5" fill="#2a2015" transform="rotate(30 ${x} ${y})"/>`).join('')}`,
+ leggy:`<rect x="40" y="78" width="40" height="14" rx="3" fill="#c9734a"/><path d="M60 80C58 60 64 40 58 6" stroke="#4f8a40" stroke-width="3" fill="none"/><path d="M60 46c8-4 12-2 14 2-6 2-10 1-14-2ZM59 22c-8-3-12 0-13 3 6 1 10 0 13-3Z" fill="#6aa34f"/>`,
+ stall:`<rect x="36" y="70" width="48" height="20" rx="3" fill="#c9734a"/><path d="M60 72V44" stroke="#4f8a40" stroke-width="3"/><path d="M60 50c-14-8-24-4-28 4 12 4 20 2 28-4ZM60 46c14-8 24-4 28 4-12 4-20 2-28-4Z" fill="#6aa34f"/><circle cx="60" cy="24" r="12" fill="none" stroke="#8a9a8a" stroke-width="3" stroke-dasharray="4 4"/>`
+};
+const art=id=>`<svg viewBox="0 0 120 96" aria-hidden="true">${ART[id]}</svg>`;
+
+const CATS=[['Leaves',['yellow','crispy','spots','droop','curl']],['Roots and stem',['mushy','smell','rootbound']],['Pests',['mites','mealy','gnats','scale','thrips']],['Growth',['leggy','stall']]];
+const PEST=(t,why,st,x,check)=>()=>({t,why,st,x,check,sev:2});
+const SY={
+ yellow:{n:'Yellow leaves',qs:[{q:'Which leaves are yellow?',o:['Old, lower ones','New, top ones','All over']},{q:'Push a finger 3–5 cm into the soil. It feels…',o:['Wet or soggy','Slightly damp','Bone dry']}],
+  r:a=>a[1]===0?{t:'Overwatering',sev:2,why:'Yellowing with wet soil means the roots are short of air.',st:['Stop watering until the soil has dried to the right depth','Empty the saucer and check there is a drainage hole','If the soil smells sour, check the roots for rot'],x:1.3,pause:21}
+   :a[1]===2?{t:'Underwatering',sev:1,why:'Dry soil and yellowing: it uses water faster than the schedule allowed.',st:['Water slowly until it runs out of the bottom','If the soil shrank from the pot, water again after 10 minutes'],x:.85}
+   :a[0]===0?{t:'Normal leaf ageing',sev:0,why:'One or two old lower leaves yellowing is how plants recycle nutrients.',st:['Remove the leaf once fully yellow'],x:1}
+   :{t:'Nutrient deficiency',sev:1,why:'Pale new growth usually means the plant is short of food.',st:['Feed at half strength now','Keep feeding on schedule in the growing season'],x:1,feedNow:true}},
+ crispy:{n:'Brown, crispy tips',qs:[{q:'Where does it live?',o:['Near a heater or AC','A normal spot','In direct sun']},{q:'Which water do you use?',o:['Tap water','Filtered or rain water']}],
+  r:a=>a[0]===0?{t:'Low humidity',sev:1,why:'Heaters dry the air, and leaf edges dry out first.',st:['Move it away from the heater','Group plants or use a humidifier'],x:.9}
+   :a[0]===2?{t:'Leaf scorch',sev:1,why:'Crispy patches on the sunny side are sunburn.',st:['Move it back from the window or add a sheer curtain'],x:1}
+   :a[1]===0?{t:'Mineral build-up',sev:1,why:'Some plants react to salts and fluoride in tap water.',st:['Use filtered, rain or rested tap water','Flush the pot with plenty of water monthly'],x:1}
+   :{t:'Uneven watering',sev:1,why:'Getting too dry between drinks browns the tips.',st:['Water a little sooner'],x:.9}},
+ spots:{n:'Black or brown spots',qs:[{q:'What do the spots look like?',o:['Round, with a yellow ring','Only at the leaf edges','Soft, mushy and spreading']}],
+  r:a=>a[0]===0?{t:'Leaf spot infection',sev:2,why:'Spots with a yellow ring are usually fungal or bacterial, helped by wet leaves and still air.',st:['Remove affected leaves','Water the soil, not the leaves','Improve air flow'],x:1.15}
+   :a[0]===1?{t:'Cold or sun damage',sev:1,why:'Edges only usually come from cold glass, a draught or harsh sun.',st:['Move it away from cold windows and draughts'],x:1}
+   :{t:'Rot spreading from the roots',sev:3,why:'Soft spreading patches usually start below the soil.',st:['Check the roots today','Cut away all soft tissue with clean scissors','Repot in fresh, airy mix'],x:1.5,pause:42,prop:'rescue'}},
+ droop:{n:'Drooping or wilting',qs:[{q:'The soil feels…',o:['Bone dry','Wet']},{q:'Lift the pot. It feels…',o:['Light','Heavy']}],
+  r:a=>a[0]===0?{t:'Dehydration',sev:1,why:'Dry soil and a light pot: it has run out of water.',st:['Water deeply now','It should recover within a day'],x:.85,waterNow:true}
+   :{t:'Root damage',sev:3,why:'Wilting in wet soil means the roots cannot take up water, often from rot.',st:['Do not water','Check the roots','Let it dry out well'],x:1.4,pause:28,prop:'rescue'}},
+ curl:{n:'Curling leaves',qs:[{q:'How do they curl?',o:['Inward, and the soil is dry','Downward, and the soil is wet','There are bugs underneath']}],
+  r:a=>[{t:'Water stress',sev:1,why:'Leaves curl inward to save water.',st:['Water thoroughly','Check the soil more often'],x:.85},{t:'Overwatering',sev:2,why:'Downward curl with wet soil means the roots are struggling.',st:['Let it dry out','Check drainage'],x:1.25,pause:21},{t:'Sap-sucking pests',sev:2,why:'Feeding under the leaves makes them curl.',st:['Rinse the leaves','Insecticidal soap weekly'],x:1,check:5}][a[0]]},
+ mushy:{n:'Mushy stem base',qs:[{q:'Does the soil smell sour or rotten?',o:['Yes','No']}],
+  r:a=>({t:a[0]===0?'Root rot':'Stem rot',sev:3,why:'Soft tissue at the base means roots or stem are rotting in wet soil. It spreads if watering continues.',st:['Take the plant out of the pot','Cut off black, mushy roots and stem with clean scissors','Repot in fresh, airy mix in a pot with a hole','Water lightly once, then wait until dry'],x:1.5,pause:42,prop:'rescue'})},
+ smell:{n:'Sour smell from soil',qs:[],r:()=>({t:'Root rot (likely)',sev:3,why:'A sour or rotten smell means the roots are decaying without air.',st:['Unpot and inspect the roots','Trim the rot and repot in fresh mix'],x:1.5,pause:42,prop:'rescue'})},
+ rootbound:{n:'Roots out of the pot',qs:[{q:'When was it last repotted?',o:['Under a year ago','1–2 years ago','Never, or I can\'t remember']}],
+  r:a=>a[0]===0?{t:'Healthy root growth',sev:0,why:'Some roots poking out is normal for a vigorous plant.',st:['Repot next spring, one size up'],x:1}
+   :{t:'Rootbound',sev:1,why:'Roots have filled the pot, so it dries fast and growth slows.',st:['Repot in spring into a pot 2–5 cm wider','Loosen the root ball gently','Good moment to divide or take cuttings'],x:.85,prop:'grow'}},
+ mites:{n:'Fine webs, tiny dots',qs:[],r:PEST('Spider mites','They thrive in warm, dry air, especially near heaters.',['Shower the leaves, especially underneath','Insecticidal soap every 5–7 days, 3 times','Raise the humidity','Keep it away from other plants'],1,5)},
+ mealy:{n:'White cotton blobs',qs:[],r:PEST('Mealybugs','They hide in leaf joints and suck sap.',['Dab each one with rubbing alcohol on a cotton bud','Repeat weekly for a month','Keep it away from other plants'],1,7)},
+ gnats:{n:'Small flies around soil',qs:[],r:PEST('Fungus gnats','They breed in soil that stays wet. Mostly harmless, very annoying.',['Let the top layer dry properly','Yellow sticky traps for adults','Water from the bottom for a while'],1.2,7)},
+ scale:{n:'Brown bumps on stems',qs:[],r:PEST('Scale insects','Brown bumps are shells protecting sap-suckers.',['Scrape them off gently','Wipe with alcohol or horticultural oil','Check weekly'],1,7)},
+ thrips:{n:'Silvery streaks',qs:[],r:PEST('Thrips','Silvery streaks are feeding scars.',['Rinse the leaves','Blue sticky traps','Insecticidal soap weekly'],1,5)},
+ leggy:{n:'Leggy, stretching stems',qs:[{q:'How much light does it get?',o:['Far from a window','Near a window, no sun','Some direct sun']}],
+  r:a=>a[0]===0?{t:'Insufficient light',sev:1,why:'Long gaps between leaves mean it is stretching for light.',st:['Move it within 1–2 m of a bright window, or add a grow light','Prune the leggy stems'],x:1.15,prop:'prune'}
+   :{t:'Needs support and pruning',sev:1,why:'Light is fine. Climbers grow fuller with support and a trim.',st:['Add a moss pole','Prune long stems'],x:1,prop:'prune'}},
+ stall:{n:'No new growth',qs:[{q:'When did you last feed it?',o:['This month','1–3 months ago','Longer ago, or never']}],
+  r:a=>env().se==='winter'?{t:'Winter rest',sev:0,why:'Most houseplants slow down or stop in winter. This is normal.',st:['Water less and skip feeding until spring'],x:1}
+   :a[0]===2?{t:'Hungry plant',sev:1,why:'In the growing season, no food means no growth.',st:['Feed at half strength now, then on schedule'],x:1,feedNow:true}
+   :{t:'Low light or rootbound',sev:1,why:'Fed but not growing usually means too little light or no room for roots.',st:['Move it brighter','Check if roots fill the pot'],x:1}}
+};
+const PESTS=[{n:'Spider mites',a:'mites',s:'Fine webs, speckled leaves, tiny dots underneath.',f:'Shower the leaves, insecticidal soap weekly, raise humidity.',risk:'Most common in dry, heated rooms in winter.'},{n:'Mealybugs',a:'mealy',s:'White cotton blobs in leaf joints.',f:'Alcohol on a cotton bud, repeat weekly.',risk:'Arrive on new plants. Keep new plants apart for 2 weeks.'},{n:'Fungus gnats',a:'gnats',s:'Small black flies around wet soil.',f:'Let the soil dry, sticky traps, bottom watering.',risk:'Most common when soil stays wet.'},{n:'Thrips',a:'thrips',s:'Silvery streaks, black specks, thin insects.',f:'Rinse, blue sticky traps, insecticidal soap.',risk:'Common outdoors and on cut flowers.'},{n:'Scale',a:'scale',s:'Brown bumps on stems and veins, sticky leaves.',f:'Scrape off, wipe with alcohol or horticultural oil.',risk:'Slow to spread and easy to miss.'},{n:'Aphids',a:'curl',s:'Green or black clusters on new shoots.',f:'Spray off with water, insecticidal soap.',risk:'Spring and summer, outdoors, on herbs and roses.'}];
+const WEEDS=[{n:'Blackjack',l:'Bidens pilosa',s:'Yellow-centred flowers and needle seeds that stick to clothes.',f:'Pull before it seeds.'},{n:'Nutgrass',l:'Cyperus rotundus',s:'Grass-like, with a triangular stem.',f:'Dig out the small tubers; pulling the top makes it return.'},{n:'Couch grass',l:'Cynodon dactylon',s:'Spreads with runners above and below ground.',f:'Dig out the runners and mulch thickly.'},{n:'Pigweed',l:'Amaranthus',s:'Fast, upright, with a red-tinged root.',f:'Hoe while small, before it flowers.'}];
+
+function seed(){
+ const n=Date.now();
+ const pl=(id,sp,o)=>Object.assign({id,sp,name:SP[sp].n,learn:1,docX:1,added:n-60*DAY,pot:17,mat:'plastic',drain:'good',light:'medium',area:10},o);
+ const plants=[pl('p1','monstera',{place:'indoor',pot:24,mat:'terracotta',light:'bright',sensor:true}),pl('p2','pothos',{place:'indoor',pot:14,mat:'glazed',drain:'none'}),pl('p3','snake',{place:'pot',pot:18,light:'low'}),pl('p5','rose',{place:'garden',light:'sun',area:4}),pl('p4','tomato',{place:'pot',pot:30,mat:'fabric',light:'sun'}),pl('p6','maize',{place:'farm',light:'sun',area:200})];
+ const ev=[];const E=(d,type,plant,data)=>ev.push({id:uid(),t:n-d*DAY,type,plant,data:data||{}});
+ plants.forEach(p=>E(60,'PlantAdded',p.id,{name:p.name}));
+ E(26,'Watered','p1',{soil:'dry'});E(13,'Watered','p1',{soil:'dry'});E(35,'Fertilized','p1');E(9,'Watered','p2',{soil:'damp'});E(4,'Watered','p2',{soil:'dry'});E(20,'Fertilized','p2');E(21,'Watered','p3',{soil:'dry'});E(5,'Watered','p4',{soil:'dry'});E(2,'Watered','p4',{soil:'dry'});E(9,'Watered','p5',{soil:'dry'});E(6,'Watered','p6',{soil:'dry'});E(16,'Fertilized','p6');
+ const props=[{id:'c1',from:'p1',sp:'monstera',m:'water',stage:1,count:2,start:n-12*DAY,chg:n-6*DAY},{id:'c2',from:'p2',sp:'pothos',m:'water',stage:2,count:3,start:n-20*DAY,chg:n-3*DAY}];
+ E(20,'PropagationStarted','p2');E(12,'PropagationStarted','p1');E(8,'WaterChanged','p2');E(3,'WaterChanged','p2');
+ ev.sort((a,b)=>a.t-b.t);
+ const h=3600e3;
+ return {v:4,clim:{mode:'loc',loc:'waw',season:'winter',out:1,hum:80,rain:0,inT:21,inH:40},bg:'auto',plan:'free',pet:true,user:null,started:false,plants,props,events:ev,sg:[],cal:{all:true,ids:[]},
+  wall:[{id:'w1',who:'Thandi',c:'#c2410c',t:'Anyone else seeing tiny webs on their pothos? Heaters are on and the air is so dry.',exp:n+1.5*h},{id:'w2',who:'Kasia',c:'#2563eb',t:'Monstera cutting in water just grew its first 3 cm root.',exp:n+19*h},{id:'w3',who:'Sipho',c:'#047857',t:'Storm tonight, cover the seedlings. The maize field already got 14 mm.',exp:n+40*60e3}]};
+}
+let S;try{S=JSON.parse(localStorage.getItem(K))}catch(e){}
+if(!S||S.v!==4)S=seed();
+S.home=S.home||{heat:'on',ac:false,humid:false,feel:'normal',t:'',h:''};
+let custom=null;try{custom=localStorage.getItem(K+'.bg')}catch(e){}
+function save(){try{localStorage.setItem(K,JSON.stringify(S))}catch(e){toast('Storage full: this change lasts until you close the app')}}
+const P=id=>S.plants.find(p=>p.id===id);
+const evOf=(id,type)=>S.events.filter(e=>e.plant===id&&(!type||e.type===type));
+const last=(id,type)=>{const a=evOf(id,type);return a.length?a[a.length-1]:null};
+
+// indoor climate from simple home questions (heater, aircon, humidifier, how the room feels), or exact numbers if typed
+function estIn(o){
+ const H=S.home||{};
+ if(H.t!=null&&H.t!==''){return {t:+H.t,h:H.h!=null&&H.h!==''?+H.h:50,exact:1}}
+ let t,h;
+ if(o.t<16){t=H.heat==='off'?Math.max(10,Math.round(o.t+8)):21;h=H.heat==='off'?Math.min(70,Math.round(o.h*.8)):35}
+ else if(o.t>=26){t=H.ac?24:Math.min(32,Math.round(o.t-2));h=H.ac?45:Math.round((o.h+50)/2)}
+ else{t=Math.max(18,Math.round(o.t));h=Math.round((o.h+50)/2)}
+ t+={cool:-3,normal:0,warm:2}[H.feel||'normal'];
+ if(H.humid)h=Math.max(h,55);
+ return {t,h,est:1};
+}
+function env(){const c=S.clim;if(c.mode==='loc'){const L=LOCS[c.loc],m=new Date().getMonth();return {label:L.full,se:SEAS[L.lat<0?(m+6)%12:m],out:L.out,in:estIn(L.out)}}const o={t:+c.out,h:+c.hum,rain:+c.rain};return {label:'Your own averages',se:c.season,out:o,in:estIn(o)}}
+
+// event bus: every change is an event; plant state is derived from them
+function emit(type,plant,data){const e={id:uid(),t:Date.now(),type,plant,data:data||{}};S.events.push(e);react(e);save();render()}
+function react(e){
+ const p=P(e.plant);
+ if(e.type==='Watered'&&p){const c=care(p,e.t-1);const r=(c.lastW?(e.t-c.lastW)/DAY:c.interval)/c.interval;if(e.data.soil==='dry'&&r<.85)p.learn*=.9;else if(e.data.soil==='damp')p.learn*=1.08;p.learn=Math.min(2,Math.max(.5,p.learn));p.snooze=0}
+ if(e.type==='SoilStillWet'&&p){p.learn=Math.min(2,p.learn*1.15);p.snooze=e.t+2*DAY}
+ if(e.type==='Diagnosed'&&p){const d=e.data;p.docX=Math.min(2,Math.max(.6,(p.docX||1)*d.x));if(d.pause)p.feedPause=e.t+d.pause*DAY;if(d.check)p.check=d.check;p.issue={t:d.t,sev:d.sev,prop:d.prop,until:e.t+14*DAY}}
+ if(e.type==='PlantEdited'&&p)Object.assign(p,e.data);
+}
+
+// care engine
+function care(p,now=Date.now()){
+ const sp=SP[p.sp],E=env(),se=E.se,gr=ground(p),out=p.place!=='indoor',F=[];let w=out?E.out:E.in;if(p.sensor&&p.stemp!=null)w={t:p.stemp,h:w.h,sensor:1};
+ const f=(lab,x)=>{if(Math.abs(x-1)>.001)F.push({lab,x})};
+ if(!gr){f(`Pot ${p.pot} cm`,Math.sqrt(p.pot/15));f({terracotta:'Terracotta breathes',fabric:'Fabric pot dries fast',glazed:'Glazed pot',plastic:'Plastic pot'}[p.mat],{plastic:1,glazed:1,terracotta:.82,fabric:.75}[p.mat])}
+ f(gr?{good:'Soil drains well',slow:'Heavy, clay soil',none:'Waterlogged ground'}[p.drain]:{good:'Good drainage',slow:'Slow drainage',none:'No drainage hole'}[p.drain],{good:1,slow:1.2,none:1.45}[p.drain]);
+ f({low:'Low light',medium:'Medium light',bright:'Bright light',sun:'Direct sun'}[p.light],{low:1.3,medium:1,bright:.88,sun:.75}[p.light]);
+ f(cap(se),out?{spring:.9,summer:.7,autumn:1.2,winter:1.8}[se]:{spring:1,summer:.9,autumn:1.15,winter:1.4}[se]);
+ f(`${out?'Outdoor':'Room'} ${w.t} °C${w.sensor?' (sensor)':w.est?' (from your home)':''}`,w.t>=28?.8:w.t>=24?.9:w.t<=16?1.25:1);
+ f(`Humidity ${w.h}%`,w.h<40?.9:w.h>70?1.1:1);
+ f('Learned from your soil checks',p.learn||1);
+ f('Diagnosis adjustment',p.docX||1);
+ const interval=Math.max(1,Math.round(F.reduce((a,b)=>a*b.x,sp.days)));
+ const lw=last(p.id,'Watered');let next=(lw?lw.t:p.added)+interval*DAY;const alerts=[];
+ if(out&&E.out.rain>=10){next=Math.max(next,now+2*DAY);alerts.push(`Rain skip: ${E.out.rain} mm in the last 2 days, so watering moves back.`)}
+ if(p.snooze&&p.snooze>now)next=Math.max(next,p.snooze);
+ if(p.sensor&&p.moist!=null&&p.moist<sp.dryPct)next=Math.min(next,now);
+ if(out&&E.out.t<=4)alerts.push(sp.tender?`Frost risk at ${E.out.t} °C. ${gr?'Cover it with fleece':'Bring it inside or cover it'}.`:`Dormant at ${E.out.t} °C. Water only if the soil is dry and not frozen.`);
+ if(out&&E.out.t>=28&&sp.tender)alerts.push(`Heat at ${E.out.t} °C: water early in the morning${gr?' and mulch the soil':' and shade it in the afternoon'}.`);
+ if(!gr&&p.drain==='none')alerts.push('No drainage hole: water pools and rots roots. Use smaller amounts or repot into a pot with a hole.');
+ if(!out&&w.h<40&&/60|50/.test(sp.hum))alerts.push(`Air is dry (${w.h}%) for a plant that likes ${sp.hum}. Watch for spider mites.`);
+ let amt;
+ if(gr){const L=Math.round(p.area*4*(se==='summer'?1.25:1));amt=L>=1000?(L/1000).toFixed(1)+' m³':L+' L'}
+ else{const vol=Math.PI*(p.pot/2)**2*(p.pot*.85)/1000;let ml=Math.round(vol*150/10)*10;if(p.drain==='none')ml=Math.round(ml*.5/10)*10;amt=ml>=1000?(ml/1000).toFixed(1)+' L':ml+' ml'}
+ const lf=last(p.id,'Fertilized');let feedNext=null,feedNote='',feedEvery=sp.feed*(se==='autumn'?1.5:1);
+ if(se==='winter')feedNote='Winter rest';else if(p.feedPause&&p.feedPause>now)feedNote='Paused until '+fmt(p.feedPause);else feedNext=(lf?lf.t:p.added)+feedEvery*DAY;
+ const due=dd(now,next),feedDue=feedNext?dd(now,feedNext):null,sick=p.issue&&p.issue.until>now;
+ let hp=100;if(due<0)hp-=Math.min(45,-due*12);if(due===0)hp-=4;if(sick)hp-=10+12*(p.issue.sev||1);hp-=Math.min(2,alerts.length)*6;if(feedDue!=null&&feedDue<-7)hp-=6;hp=Math.max(12,Math.round(hp));
+ const state=sick?'Recovering':due<-1?'Thirsty':p.snooze&&p.snooze>now?'Soil still wet':due<=0?'Ready for water':hp<75?'Needs attention':'Healthy';
+ return {interval,F,next,due,amt,feedNext,feedDue,feedEvery,feedNote,alerts,hp,state,lastW:lw?lw.t:null,conf:Math.min(5,evOf(p.id).filter(e=>e.data&&e.data.soil).length),out,gr,sick};
+}
+const hpCol=v=>v>=75?'var(--lime)':v>=50?'var(--warn)':'var(--red)';
+const mini=v=>`<span class="mini hud" style="background:conic-gradient(${hpCol(v)} ${v}%,rgba(242,235,215,.18) 0)"><span>${v}</span></span>`;
+
+function suggestions(){
+ const E=env(),good=E.se==='spring'||E.se==='summer',out=[];
+ S.plants.forEach(p=>{const sp=SP[p.sp];if(!sp.pm.length)return;const has=S.props.some(c=>c.from===p.id&&c.stage<4);if(has)return;
+  if(p.issue&&p.issue.until>Date.now()&&p.issue.prop==='rescue')out.push({p,urg:1,t:`Rescue cuttings from ${p.name}`,s:`${p.issue.t} can kill the parent plant. Take 2–3 healthy cuttings now as a backup. ${sp.how}`});
+  else if(p.issue&&p.issue.prop==='prune')out.push({p,t:`Root the stems you prune from ${p.name}`,s:`Pruning leggy growth gives you free cuttings. ${sp.how}`});
+  else if(p.issue&&p.issue.prop==='grow')out.push({p,t:`Divide or take cuttings from ${p.name}`,s:'It has filled its pot. Repotting is the moment to split it or root extra pieces.'});
+  else if(good&&Date.now()-p.added>45*DAY)out.push({p,t:`Good season to propagate ${p.name}`,s:`${cap(E.se)} is when cuttings root fastest. ${sp.wk} to root.`});
+ });
+ return out.sort((a,b)=>(b.urg||0)-(a.urg||0));
+}
+
+// schedule for the calendar: past events plus projected care
+function calItems(from,to,ids){
+ const now=Date.now(),today=sod(now),M={},add=(t,o)=>{const k=sod(t);if(k<from||k>to)return;(M[k]=M[k]||[]).push(o)};
+ const KIND={Watered:'water',Fertilized:'feed',WaterChanged:'prop',StageAdvanced:'prop',PropagationStarted:'prop',PottedUp:'prop',Diagnosed:'treat'};
+ S.events.forEach(e=>{if(!KIND[e.type]||!ids.includes(e.plant))return;add(e.t,{k:KIND[e.type],pid:e.plant,done:1,lab:e.type.replace(/([a-z])([A-Z])/g,'$1 $2')+(e.data.soil?' · soil '+e.data.soil:'')+(e.data.t?' · '+e.data.t:'')})});
+ S.plants.filter(p=>ids.includes(p.id)).forEach(p=>{const c=care(p);
+  let t=Math.max(c.next,today);add(t,{k:'water',pid:p.id,lab:`Water · ${c.amt}${c.due<0?' · overdue':''}`});for(t=Math.max(c.next,today)+c.interval*DAY;t<=to+DAY;t+=c.interval*DAY)add(t,{k:'water',pid:p.id,lab:`Water · ${c.amt}`});
+  if(c.feedNext){let i=0;for(t=Math.max(c.feedNext,today);t<=to+DAY&&i<20;t+=c.feedEvery*DAY,i++)add(t,{k:'feed',pid:p.id,lab:'Feed · half strength'})}
+  if(p.check&&p.issue&&p.issue.until>now){for(t=today;t<=p.issue.until;t+=p.check*DAY)add(t,{k:'treat',pid:p.id,lab:`Check for ${p.issue.t.toLowerCase()}`})}
+ });
+ S.props.filter(c=>c.stage<4&&ids.includes(c.from)).forEach(c=>{const m=METH[c.m];for(let t=Math.max(c.chg+m.chg*DAY,today),i=0;t<=to+DAY&&i<20;t+=m.chg*DAY,i++)add(t,{k:'prop',pid:c.from,lab:`${m.act} · ${SP[c.sp].n} cuttings`})});
+ return M;
+}
+
+// render
+let view='home',pcat='All',lcat='Plants',calM=new Date(),calDay=sod(Date.now());calM.setDate(1);
+function bg(){const E=env();if(S.bg==='custom'&&custom)return custom;const k=S.bg==='auto'||S.bg==='custom'?SEASBG[E.se]:SEASBG[S.bg];return 'img/'+k+'.jpg'}
+function render(){
+ const E=env(),src=`url("${bg()}")`;
+ $('.bg').style.setProperty('--img',src);$('#splash').style.setProperty('--img',src);
+ const h=new Date().getHours(),cs=S.plants.map(care),gh=cs.length?Math.round(cs.reduce((a,c)=>a+c.hp,0)/cs.length):100;
+ $('#greet').textContent=(h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(S.user?', '+S.user:'');
+ const nt=tasks().length;
+ $('#heroSub').textContent=`${nt?nt+' task'+(nt>1?'s':'')+' today':'Nothing due today'} · ${cap(E.se)} · ${E.out.t} °C outside, ${E.in.est?'about ':''}${E.in.t} °C inside`;
+ $('#ring').style.background=`conic-gradient(${hpCol(gh)} ${gh}%,rgba(242,235,215,.1) 0)`;$('#ringV').textContent=gh;
+ const done=S.events.filter(e=>/Watered|Fertilized|Misted|WaterChanged|StageAdvanced/.test(e.type)).length,ranks=[[0,'Seedling'],[5,'Sprout'],[15,'Grower'],[30,'Gardener'],[60,'Jungle pro']];let ri=0;ranks.forEach((r,j)=>{if(done>=r[0])ri=j});
+ $('#stats').innerHTML=[[S.plants.length,'Plants'],[S.props.filter(c=>c.stage<4).length,'Cuttings'],[streak()+'d','Care streak'],[`<span class="stars">${'★'.repeat(ri+1)}${'☆'.repeat(4-ri)}</span>`,ranks[ri][1]]].map(([b,s])=>`<div><b class="hud">${b}</b><small>${s}</small></div>`).join('');
+ $('#climBtn').textContent=`${cap(E.se)} · ${E.out.t} °C`;
+ renderHome();renderCal();renderDoc();renderLib();renderWall();renderMe();tiltAll();
+}
+function streak(){const days=new Set(S.events.filter(e=>/Watered|Fertilized|Misted|WaterChanged/.test(e.type)).map(e=>sod(e.t)));let n=0,d=sod(Date.now());if(!days.has(d))d-=DAY;while(days.has(d)){n++;d-=DAY}return n}
+function tasks(){
+ const T=[],now=Date.now();
+ S.plants.forEach(p=>{const c=care(p);
+  if(c.due<=0)T.push({k:'water',id:p.id,img:photo(p),s:c.due,h:`Water ${esc(p.name)}`,sub:`${c.amt} · ${c.due<0?rel(c.due):'due today'}`,tag:'watering'});
+  if(c.feedDue!=null&&c.feedDue<=0)T.push({k:'feed',id:p.id,img:photo(p),s:c.feedDue+.5,h:`Feed ${esc(p.name)}`,sub:'Fertiliser at half strength',tag:'feeding'});
+  if(p.check&&p.issue&&p.issue.until>now)T.push({k:'open',id:p.id,img:photo(p),s:.6,h:`Check ${esc(p.name)} for ${esc(p.issue.t.toLowerCase())}`,sub:`Every ${p.check} days until clear`,tag:'treatment'});
+  c.alerts.slice(0,1).forEach(a=>T.push({k:'open',warn:1,id:p.id,img:photo(p),s:.8,h:esc(p.name),sub:esc(a),tag:'alert'}));
+ });
+ S.props.filter(c=>c.stage<4).forEach(c=>{const m=METH[c.m],d=dd(now,c.chg+m.chg*DAY);if(d<=0)T.push({k:'chg',id:c.id,img:photo(P(c.from)),s:d+.3,h:`${m.act}: ${esc(SP[c.sp].n)} cuttings`,sub:`${c.count} cutting${c.count>1?'s':''} · ${STAGES[c.stage]}`,tag:'propagation'})});
+ return T.sort((a,b)=>a.s-b.s);
+}
+const placeLabel=p=>ground(p)?`${PLACE[p.place].n} · ${p.area} m²`:PLACE[p.place].n;
+function renderHome(){
+ const C=['All','Indoor','Pots','Garden','Farm','Propagation','Needs attention','Toxic to pets'];
+ $('#pcats').innerHTML=C.map(c=>`<button class="cat" type="button" data-pcat="${c}" aria-pressed="${c===pcat}">${c}</button>`).join('');
+ if(pcat==='Propagation'){
+  const sg=suggestions(),now=Date.now();
+  $('#gardenBody').innerHTML=`<div class="row" style="justify-content:space-between;margin-bottom:12px"><span class="note">Cuttings root best in spring and summer.</span><button class="btn sm" type="button" data-newprop>+ New cutting</button></div>`
+  +sg.map(s=>`<div class="sug glass card"${s.urg?' style="border-left-color:var(--red)"':''}><div><b>${esc(s.t)}</b><small>${esc(s.s)}</small></div><button class="btn sm" type="button" data-startprop="${s.p.id}">Start</button></div>`).join('')
+  +(S.props.map(c=>{const p=P(c.from),m=METH[c.m],nd=dd(now,c.chg+m.chg*DAY),days=Math.max(0,dd(c.start,now));
+   return `<div class="prop glass card tilt"><span class="ph" style="background-image:url('${esc(photo(p))}')"></span><div><h3>${esc(SP[c.sp].n)} × ${c.count}</h3><div class="note">${m.n} · day ${days} · from ${p?esc(p.name):'a removed plant'}</div><div class="stage">${STAGES.map((_,j)=>`<i class="${j<=c.stage?'on':''}"></i>`).join('')}</div><div style="font-size:14px;font-weight:600">${STAGES[c.stage]}${c.stage<4?` · ${SP[c.sp].wk} to root`:''}</div>${c.stage<4?`<div class="note">${m.act} ${nd<=0?'now':rel(nd)}</div><div class="row" style="margin-top:10px"><button class="btn sm" type="button" data-chg="${c.id}">${m.act}</button>${c.stage<3?`<button class="btn ghost sm" type="button" data-stage="${c.id}">Next stage</button>`:`<button class="btn ghost sm" type="button" data-pot="${c.id}">Pot it up</button>`}</div>`:''}</div></div>`}).join('')||'<p class="note">No cuttings yet.</p>');
+ }else{
+  const map={Indoor:'indoor',Pots:'pot',Garden:'garden',Farm:'farm'};
+  const list=S.plants.filter(p=>{const c=care(p);return pcat==='All'||map[pcat]===p.place||(pcat==='Needs attention'&&(c.hp<80||c.due<=0))||(pcat==='Toxic to pets'&&SP[p.sp].tox)});
+  $('#gardenBody').innerHTML=`<div class="grid">${list.map(p=>{const c=care(p);return `<button class="pc tilt" data-open="${p.id}" type="button" style="background-image:url('${esc(photo(p))}')"><span class="kind badge dk">${placeLabel(p)}</span><span class="hp">${mini(c.hp)}</span><span class="in"><b>${esc(p.name)}</b><small>${SP[p.sp].n!==p.name?SP[p.sp].n+' · ':''}${c.state}</small><br><span class="badge ${c.due<=0?'due':''}">${c.due<=0?'Water '+(c.due<0?'now':'today'):'Water '+rel(c.due)}</span></span></button>`}).join('')}<button class="addc" id="addBtn" type="button">+ Add ${pcat==='Farm'?'a field':pcat==='Garden'?'a bed':'a plant'}</button></div>`;
+ }
+ const T=tasks();
+ $('#tasks').innerHTML=T.length?T.map(t=>`<div class="task glass card${t.warn?' warn':''}"><span class="thumb" style="background-image:url('${esc(t.img)}')"></span><div><span class="tag">#${t.tag}</span><b>${t.h}</b><small>${t.sub}</small></div>${t.k==='open'?`<button class="btn ghost sm" data-open="${t.id}" type="button">View</button>`:`<button class="chk" type="button" data-${t.k}="${t.id}" aria-label="Mark done"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></button>`}</div>`).join(''):`<div class="task glass card"><span class="thumb" style="background-image:url('img/jungle.jpg')"></span><div><b>All caught up</b><small>Every plant is on schedule.</small></div></div>`;
+}
+
+// calendar
+const KC={water:'var(--blue)',feed:'var(--warn)',prop:'var(--lime)',treat:'var(--red)'};
+function renderCal(){
+ const ids=S.cal.all?S.plants.map(p=>p.id):S.cal.ids.filter(P);
+ $('#calF').innerHTML=`<button class="all" type="button" data-calall aria-pressed="${S.cal.all}">All plants</button>`+S.plants.map(p=>`<button type="button" data-calp="${p.id}" aria-pressed="${!S.cal.all&&S.cal.ids.includes(p.id)}"><i style="background-image:url('${esc(photo(p))}')"></i>${esc(p.name)}</button>`).join('');
+ const y=calM.getFullYear(),m=calM.getMonth(),first=new Date(y,m,1),off=(first.getDay()+6)%7,start=new Date(y,m,1-off).getTime(),end=start+41*DAY+3*3600e3;
+ const M=calItems(sod(start),sod(end),ids),today=sod(Date.now());
+ $('#calT').textContent=first.toLocaleDateString('en-GB',{month:'long',year:'numeric'});
+ let h='';for(let j=0;j<42;j++){const d=new Date(y,m,1-off+j),k=d.getTime(),it=M[k]||[];
+  h+=`<button class="day${d.getMonth()!==m?' out':''}${k===today?' today':''}" type="button" data-day="${k}" aria-pressed="${k===calDay}"><span>${d.getDate()}</span><span class="dots">${it.slice(0,8).map(o=>`<i class="${o.done?'':'p'}" style="background:${KC[o.k]};color:${KC[o.k]}"></i>`).join('')}</span></button>`}
+ $('#calD').innerHTML=h;
+ const items=(calItems(calDay,calDay,ids)[calDay]||[]);
+ $('#agT').textContent=(calDay===today?'Today · ':'')+fmt(calDay);
+ $('#agenda').innerHTML=items.length?items.map(o=>{const p=P(o.pid);return `<div class="ag glass card"><span class="thumb" style="background-image:url('${esc(photo(p))}')"></span><div><b>${p?esc(p.name):''}</b><small>${esc(o.lab)}</small></div><em style="background:${o.done?KC[o.k]:'transparent'};color:${o.done?'#0b2018':KC[o.k]};border:1px solid ${KC[o.k]}">${o.done?'done':'planned'}</em></div>`}).join(''):'<p class="note">Nothing on this day for the plants you picked.</p>';
+}
+
+function openSheet(html){$('#sbox').innerHTML=html;$('#sheet').hidden=false;$('#sbox').scrollTop=0;tiltAll()}
+function closeSheet(){$('#sheet').hidden=true}
+const head=t=>`<div class="shead"><h2>${t}</h2><button class="x" type="button" data-close aria-label="Close">×</button></div>`;
+function sel(k,p,lab,opts){return `<label class="field">${lab}<select data-edit="${p.id}" data-k="${k}">${opts.map(([v,t])=>`<option value="${v}"${String(p[k])===String(v)?' selected':''}>${t}</option>`).join('')}</select></label>`}
+const PL_OPTS=[['indoor','Indoor'],['pot','Pot (balcony, patio)'],['garden','Garden bed'],['farm','Farm field']];
+
+function openPlant(id){
+ const p=P(id);if(!p)return;const c=care(p),sp=SP[p.sp];
+ const why=c.F.map(f=>{const d=Math.min(1,Math.abs(f.x-1)/.8)*50,cl=f.x>1?'var(--blue)':'var(--lime)';return `<div><span>${esc(f.lab)}</span><em style="color:${cl}">${f.x>1?'+':'−'}${Math.round(Math.abs(f.x-1)*100)}%</em><span class="wb"><i style="${f.x>1?'left:50%':'right:50%'};width:${d}%;background:${cl}"></i></span></div>`}).join('');
+ const hist=[...evOf(id)].reverse().slice(0,8).map(e=>`<div>${fmt(e.t)} · <b style="color:var(--cream);font-weight:600">${e.type.replace(/([a-z])([A-Z])/g,'$1 $2')}</b>${e.data.soil?' · soil was '+e.data.soil:''}${e.data.t?' · '+esc(e.data.t):''}</div>`).join('');
+ const sens=p.sensor?`<div class="sensor"><div class="stat" style="margin:0 0 10px"><div><b class="hud">${p.moist??42}%</b><small>Soil moisture</small></div><div><b class="hud">${p.stemp??env().in.t} °C</b><small>Air</small></div><div><b class="hud">${p.lux??3200}</b><small>Lux</small></div></div><button class="btn sm" type="button" data-sense="${id}">Simulate a new reading</button><p class="note" style="margin:8px 0 0">Simulated. A real ESP32 posts every 30 minutes, and dry soil triggers a reminder right away.</p></div>`:`<div class="teach">No sensor yet. Pair an ESP32 with a soil-moisture sensor to replace estimates with real readings (Grow).</div>`;
+ const size=ground(p)?`<label class="field">Area, m²<input type="number" min="1" value="${p.area}" data-edit="${p.id}" data-k="area"></label>`:sel('pot',p,'Pot diameter',[8,10,12,14,17,20,24,30,40,50].map(v=>[v,v+' cm']))+sel('mat',p,'Pot material',[['plastic','Plastic'],['glazed','Glazed ceramic'],['terracotta','Terracotta'],['fabric','Fabric grow bag']]);
+ openSheet(head(SP[p.sp].n)+`<div class="cover tilt" style="background-image:url('${esc(photo(p))}')">${mini(c.hp)}<label class="glass" for="ph-${id}">Change photo</label><input type="file" accept="image/*" id="ph-${id}" data-photo="${id}"></div>
+ <div class="sin"><div class="nm"><input data-name="${id}" value="${esc(p.name)}" maxlength="28" aria-label="Plant name"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--mut)" stroke-width="2"><path d="M4 20h4L19 9l-4-4L4 16Z"/></svg></div>
+ <div class="latin">${sp.l} · ${placeLabel(p)} · ${c.state}</div>
+ <div class="row" style="margin-top:8px">${sp.tox?`<span class="badge tox">${S.pet?'Keep away from pets and children':'Toxic if eaten'}</span>`:`<span class="badge ok">Pet safe</span>`}<span class="badge">Schedule confidence ${c.conf}/5</span></div>
+ <div class="stat"><div><b class="hud">${c.due<=0?'Now':cap(rel(c.due))}</b><small>Next water · ${fmt(c.next)}</small></div><div><b class="hud">${c.amt}</b><small>Amount${!c.gr&&p.drain==='none'?' (no hole)':c.gr?' for '+p.area+' m²':''}</small></div><div><b class="hud">${c.feedNext?(c.feedDue<=0?'Now':cap(rel(c.feedDue))):'Paused'}</b><small>${c.feedNext?'Next feed':esc(c.feedNote)}</small></div></div>
+ ${c.alerts.map(a=>`<div class="alert">${esc(a)}</div>`).join('')}
+ <div class="row" style="margin:12px 0"><button class="btn" type="button" data-water="${id}">Watered</button><button class="btn ghost" type="button" data-feed="${id}">Fed</button><button class="btn ghost" type="button" data-calfor="${id}">Calendar</button><button class="btn ghost" type="button" data-dr="${id}">Diagnose</button>${sp.pm.length?`<button class="btn ghost" type="button" data-startprop="${id}">Propagate</button>`:''}</div>
+ <h3 class="sh">Why every ${c.interval} days</h3><p class="note" style="margin:0 0 8px">Base for ${sp.n}: ${sp.days} days. Each factor brings watering sooner (green) or later (blue).</p><div class="why">${why}</div>
+ <h3 class="sh">Care guide</h3><div class="teach"><p style="margin:0 0 6px"><b>Light:</b> ${sp.light} · <b>Humidity:</b> ${sp.hum} · <b>Temperature:</b> ${sp.temp}</p><p style="margin:0 0 6px">${sp.fact}</p>${sp.pm.length?`<p style="margin:0 0 6px"><b>Propagation:</b> ${sp.how} Roots in ${sp.wk}.</p>`:''}${sp.tox?`<p style="margin:0"><b>Toxicity:</b> ${sp.tox}</p>`:''}</div>
+ <h3 class="sh">Sensor</h3>${sens}
+ <h3 class="sh">Where it grows</h3>
+ <div class="two">${sel('place',p,'Placement',PL_OPTS)}${size}${sel('drain',p,ground(p)?'Soil':'Drainage',ground(p)?[['good','Drains well'],['slow','Heavy, clay'],['none','Waterlogged']]:[['good','Hole, drains fast'],['slow','Hole, drains slowly'],['none','No hole']])}${sel('light',p,'Light',[['low','Low'],['medium','Medium'],['bright','Bright indirect'],['sun','Direct sun']])}</div>
+ <h3 class="sh">History</h3><div class="hist">${hist}</div>
+ <button class="btn ghost sm" type="button" data-del="${id}" style="margin-top:16px">Remove</button></div>`);
+}
+function waterSheet(id){const p=P(id),c=care(p);openSheet(head('Water '+esc(p.name))+`<div class="sin"><p style="margin-top:0">Before you water, push a finger into the soil. How does it feel?</p><div class="opts"><button class="opt" type="button" data-soil="dry" data-id="${id}">Dry, so I gave ${c.amt}</button><button class="opt" type="button" data-soil="damp" data-id="${id}">A bit damp, I watered anyway</button><button class="opt" type="button" data-soil="wet" data-id="${id}">Still wet, I skipped it</button></div><p class="note">Your answer tunes the schedule: wet soil moves the next reminder later, dry soil early brings it sooner.</p></div>`)}
+function addSheet(){const pl={Indoor:'indoor',Pots:'pot',Garden:'garden',Farm:'farm'}[pcat]||'indoor';
+ openSheet(head('Add a plant')+`<form class="form" id="addF" style="margin:0;padding-top:0"><label>Plant<select id="aSp">${Object.entries(SP).map(([k,v])=>`<option value="${k}">${v.n}${v.tox&&S.pet?' (toxic to pets)':''}</option>`).join('')}</select></label><label>Where it grows<select id="aPlace">${PL_OPTS.map(([v,t])=>`<option value="${v}"${v===pl?' selected':''}>${t}</option>`).join('')}</select></label><label>Name (optional)<input id="aName" maxlength="28" placeholder="Uses the plant's name if empty"></label><label>Photo (optional)<input id="aPhoto" type="file" accept="image/*"></label><label id="aPotL">Pot diameter: <span id="aPotV">17</span> cm<input id="aPot" type="range" min="8" max="50" value="17"></label><label id="aAreaL" hidden>Area, m²<input id="aArea" type="number" min="1" value="10"></label><div class="two"><label>Drainage<select id="aDrain"><option value="good">Drains well</option><option value="slow">Drains slowly</option><option value="none">No drainage</option></select></label><label>Light<select id="aLight"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="bright">Bright indirect</option><option value="sun">Direct sun</option></select></label></div><button class="btn" type="submit">Add</button></form>`);syncAdd()}
+function syncAdd(){const g=['garden','farm'].includes($('#aPlace').value);$('#aPotL').hidden=g;$('#aAreaL').hidden=!g}
+function propSheet(pid){
+ const ps=S.plants.filter(p=>SP[p.sp].pm.length);const p=P(pid)||ps[0];
+ openSheet(head('New cutting')+`<form class="form" id="propF" style="margin:0;padding-top:0"><label>From plant<select id="pFrom">${ps.map(x=>`<option value="${x.id}"${x.id===p.id?' selected':''}>${esc(x.name)}${x.name!==SP[x.sp].n?' ('+SP[x.sp].n+')':''}</option>`).join('')}</select></label><label>Method<select id="pM">${SP[p.sp].pm.map(m=>`<option value="${m}">${METH[m].n}</option>`).join('')}</select></label><label>Number of cuttings<input id="pN" type="number" min="1" max="20" value="2"></label><div class="teach" id="pHow">${SP[p.sp].how} Roots in ${SP[p.sp].wk}.</div><button class="btn" type="submit">Start tracking</button></form>`);
+}
+function climSheet(){
+ const c=S.clim,H=S.home,E=env();
+ const seg=(k,opts)=>`<div class="mode" style="grid-template-columns:repeat(${opts.length},1fr);margin:4px 0 12px">${opts.map(([v,t])=>`<button type="button" data-hk="${k}" data-hv="${v}" aria-pressed="${String(H[k])===String(v)}">${t}</button>`).join('')}</div>`;
+ openSheet(head('Climate')+`<div class="sin">
+ <h3 class="sh" style="margin-top:0">Outside</h3>
+ <div class="mode"><button type="button" data-cmode="loc" aria-pressed="${c.mode==='loc'}">Use a location</button><button type="button" data-cmode="manual" aria-pressed="${c.mode==='manual'}">Enter it myself</button></div>
+ ${c.mode==='loc'?`<label class="field">Location<select id="cLoc">${Object.entries(LOCS).map(([k,v])=>`<option value="${k}"${k===c.loc?' selected':''}>${v.full}</option>`).join('')}</select></label><p class="note">The season follows the hemisphere: December is winter in Warsaw and summer in Eswatini.</p>`
+ :`<div class="two"><label class="field">Season<select id="cSe">${['spring','summer','autumn','winter'].map(s=>`<option value="${s}"${s===c.season?' selected':''}>${cap(s)}</option>`).join('')}</select></label><label class="field">Average this week, °C<input id="cOut" type="number" value="${c.out}"></label><label class="field">Humidity, %<input id="cHum" type="number" value="${c.hum}"></label><label class="field">Rain, last 2 days, mm<input id="cRain" type="number" value="${c.rain}"></label></div>`}
+ <h3 class="sh">Your home</h3>
+ <p class="note" style="margin:0 0 10px">Answer for the room where your indoor plants live. Warm, dry rooms dry the soil faster, so watering comes sooner. Heaters and air conditioning also dry the air, which browns leaf tips and invites spider mites.</p>
+ <div class="field">Heating in cold months${seg('heat',[['on','Heater on'],['off','No heating']])}</div>
+ <div class="field">Air conditioning${seg('ac',[[true,'Yes'],[false,'No']])}</div>
+ <div class="field">Humidifier${seg('humid',[[true,'Yes'],[false,'No']])}</div>
+ <div class="field">The room usually feels${seg('feel',[['cool','Cool'],['normal','Normal'],['warm','Warm']])}</div>
+ <div class="teach" style="margin:6px 0 12px">Tropiq will use <b>${E.in.exact?'':'about '}${E.in.t} °C and ${E.in.h}% humidity</b> indoors${E.in.exact?' (your exact numbers)':' right now'}.${E.in.exact?'':E.out.t<16&&H.heat!=='off'?(H.humid?' Heating is on, but the humidifier keeps the air moist.':' Heating is on, so the air is dry.'):''}</div>
+ <details><summary class="note" style="cursor:pointer;min-height:44px;display:flex;align-items:center">I know the exact numbers (thermometer or sensor)</summary><div class="two"><label class="field">Indoors, °C<input id="hT" type="number" value="${H.t}" placeholder="Leave empty"></label><label class="field">Indoor humidity, %<input id="hH" type="number" value="${H.h}" placeholder="Leave empty"></label></div></details>
+ <button class="btn" type="button" data-csave style="margin-top:14px">Save climate</button></div>`);
+}
+function vacSheet(){openSheet(head('Vacation mode')+`<div class="sin"><label class="field">Days away: <span id="vDV">7</span><input id="vD" type="range" min="2" max="30" value="7"></label><div id="vOut" style="margin-top:12px"></div></div>`);vac(7)}
+function vac(d){
+ const now=Date.now(),back=now+d*DAY,lines=[];
+ const out=S.plants.map(p=>{const c=care(p),th=`<span class="thumb" style="background-image:url('${esc(photo(p))}')"></span>`;
+  if(c.next>back)return `<div class="task glass card">${th}<div><b>${esc(p.name)}</b><small>Fine. Next water ${fmt(c.next)}</small></div></div>`;
+  if(now+c.interval*DAY>=back-DAY){lines.push(`${p.name}: watered before I left, nothing needed.`);return `<div class="task glass card">${th}<div><b>${esc(p.name)}</b><small>Water deeply the day before you leave</small></div></div>`}
+  const days=[];for(let t=c.next;t<back;t+=c.interval*DAY)days.push(fmt(t));lines.push(`${p.name}: ${c.amt} on ${days.join(', ')}, only if ${SP[p.sp].dry}.`);
+  return `<div class="task glass card warn">${th}<div><span class="tag">#needs-sitter</span><b>${esc(p.name)}</b><small>${days.join(', ')}</small></div></div>`}).join('');
+ $('#vOut').innerHTML=`<div class="tasks">${out}</div><label class="field" style="margin-top:12px">Note for your plant sitter<textarea id="vNote" readonly>${esc('Plant sitter note (Tropiq)\n'+lines.join('\n'))}</textarea></label><button class="btn" type="button" data-copy="vNote" style="margin-top:8px">Copy note</button>`;
+}
+
+// diagnosis: plant → picture cards by category → questions → report
+const D={pid:null,sel:[],step:'pick',ans:{},q:0,cat:'Leaves'};
+function queue(){const Q=[];D.sel.forEach(id=>SY[id].qs.forEach((q,j)=>Q.push({id,i:j,q})));return Q}
+function renderDoc(){
+ const el=$('#doc');
+ const pick=`<div class="pp">${S.plants.map(p=>`<button type="button" data-dpid="${p.id}" aria-pressed="${D.pid===p.id}"><i style="background-image:url('${esc(photo(p))}')"></i><span>${esc(p.name)}</span></button>`).join('')}</div>`;
+ if(D.step==='pick'){
+  if(!D.pid){el.innerHTML=pick+'<p class="lead">Choose a plant to start.</p>';return}
+  const ids=CATS.find(c=>c[0]===D.cat)[1];
+  el.innerHTML=pick+`<div class="cats">${CATS.map(([c,l])=>{const n=l.filter(x=>D.sel.includes(x)).length;return `<button class="cat" type="button" data-dcat="${c}" aria-pressed="${c===D.cat}">${c}${n?' · '+n:''}</button>`}).join('')}</div>
+  <div class="symg">${ids.map(id=>`<button class="sy tilt" type="button" data-sym="${id}" aria-pressed="${D.sel.includes(id)}">${art(id)}<span>${SY[id].n}</span></button>`).join('')}</div>
+  <div class="runbar glass card"><span>${D.sel.length?`<b>${D.sel.length}</b> symptom${D.sel.length>1?'s':''} selected`:'Tap every picture that matches'}</span><button class="btn" type="button" data-run${D.sel.length?'':' disabled'}>Run diagnosis</button></div>`;return}
+ const p=P(D.pid),Q=queue();
+ if(D.step==='q'&&D.q<Q.length){const cur=Q[D.q];el.innerHTML=`<div class="prog">${Q.map((_,j)=>`<i class="${j<=D.q?'on':''}"></i>`).join('')}<i></i></div><div class="qbox glass card"><div class="qart">${art(cur.id)}</div><span class="note">${esc(p.name)} · ${SY[cur.id].n} · question ${D.q+1} of ${Q.length}</span><h3>${cur.q.q}</h3><div class="opts">${cur.q.o.map((o,j)=>`<button class="opt" type="button" data-ans="${j}">${o}</button>`).join('')}</div></div><button class="btn ghost sm" type="button" data-dreset style="margin-top:12px">Start over</button>`;return}
+ const R=results(),c=care(p),x=Math.min(1.6,Math.max(.7,R.reduce((a,r)=>a*r.x,1))),pause=Math.max(0,...R.map(r=>r.pause||0)),chk=Math.min(99,...R.map(r=>r.check||99));
+ const ch=[];if(Math.abs(x-1)>.01)ch.push(`Water ${x>1?'less often':'more often'}: every ${c.interval} → ${Math.max(1,Math.round(c.interval*x))} days`);if(pause)ch.push(`Pause feeding for ${Math.round(pause/7)} weeks`);if(chk<99)ch.push(`Treatment check every ${chk} days (shows in your calendar)`);if(R.some(r=>r.waterNow))ch.push('Water reminder now');if(R.some(r=>r.feedNow))ch.push('Feed reminder now');if(!ch.length)ch.push('No schedule change needed');
+ const rescue=R.find(r=>r.prop==='rescue');
+ const sv=['Normal','Mild','Moderate','Serious'],sc=['#3f8a3a','#3f8a3a','#c27a12','#c0392b'];
+ el.innerHTML=`<article class="rep"><header class="reph"><i style="background-image:url('${esc(photo(p))}')"></i><div><small>Diagnosis report · ${fmt(Date.now())}</small><h3>${esc(p.name)}</h3><small>${SP[p.sp].l} · ${placeLabel(p)} · ${D.sel.length} symptom${D.sel.length>1?'s':''}</small></div></header><div class="repb">`
+ +R.map((r,j)=>`<section class="find"><div class="art">${art(D.sel[D.sel.map(id=>SY[id].r(D.ans[id]||[]).t).indexOf(r.t)]||D.sel[0])}</div><div><div class="sevb" style="color:${sc[r.sev]}">${j===0?'Most likely':'Also'} · ${sv[r.sev]} <b>${[1,2,3].map(n=>`<i style="${n<=r.sev?'background:'+sc[r.sev]:''}"></i>`).join('')}</b></div><h4>${r.t}</h4><p>${r.why}</p><ol>${r.st.map(s=>`<li>${s}</li>`).join('')}</ol></div></section>`).join('')
+ +(rescue&&SP[p.sp].pm.length?`<div class="rescue"><div><b>Take rescue cuttings</b><div style="font-size:14px">Rot can kill the parent plant. ${SP[p.sp].how}</div></div><button class="btn sm" type="button" data-startprop="${p.id}">Start</button></div>`:'')
+ +`<div class="rx"><h4>Schedule changes</h4>${ch.map(s=>`<div>${s}</div>`).join('')}<div class="row" style="border:0;padding-top:12px"><button class="btn" type="button" data-apply>Apply changes</button><button class="btn ghost" type="button" data-dreset>Start over</button></div></div></div></article>
+ <h3 class="sh">Second opinion from AI</h3><p class="note" style="margin:0 0 8px">This prompt carries the plant's profile and history, so any AI assistant can ask follow-up questions and build a custom schedule.</p><textarea id="aiP" readonly>${esc(prompt(p,R))}</textarea><button class="btn" type="button" data-copy="aiP" style="margin-top:8px">Copy prompt</button>`;
+}
+function results(){return D.sel.map(id=>SY[id].r(D.ans[id]||[])).sort((a,b)=>b.sev-a.sev)}
+function prompt(p,R){
+ const c=care(p),sp=SP[p.sp],E=env(),w=c.out?E.out:E.in;
+ const ans=D.sel.map(id=>`- ${SY[id].n}${SY[id].qs.map((q,j)=>`; ${q.q} ${q.o[(D.ans[id]||[])[j]]}`).join('')}`).join('\n');
+ const hist=evOf(p.id).slice(-8).map(e=>`- ${fmt(e.t)}: ${e.type}${e.data.soil?' (soil '+e.data.soil+')':''}`).join('\n');
+ return `You are an expert plant pathologist. Help me with my plant.
+Plant: ${sp.n} (${sp.l}), named ${p.name}
+Grows: ${placeLabel(p)}
+Climate: ${E.label}, season: ${E.se}, ${w.t} °C, humidity ${w.h}%
+${c.gr?`Soil drainage: ${p.drain}`:`Pot: ${p.pot} cm ${p.mat}, drainage: ${p.drain}`}, light: ${p.light}
+Current schedule: water every ${c.interval} days (about ${c.amt})
+Symptoms:
+${ans}
+App's assessment: ${R.map(r=>r.t).join(', ')}
+Recent care log:
+${hist}
+
+Ask me up to 3 follow-up questions if needed. Then give: 1) the most likely cause, 2) step-by-step treatment, 3) whether I should take cuttings as a backup, 4) a watering and feeding schedule for the next 4 weeks as a short table.`;
+}
+
+// library
+function renderLib(){
+ $('#petSafe').checked=!!S.pet;
+ $('#lcats').innerHTML=['Plants','Propagation','Pests','Weeds'].map(c=>`<button class="cat" type="button" data-lcat="${c}" aria-pressed="${c===lcat}">${c}</button>`).join('');
+ const q=($('#libQ').value||'').toLowerCase();let h='';
+ if(lcat==='Plants')h=Object.values(SP).filter(v=>(v.n+v.l).toLowerCase().includes(q)).map(v=>`<div class="lc glass"><span class="la" style="background-image:url('${v.n==='Maize'?'img/farm.jpg':v.n==='Rose'?'img/spring.jpg':'img/jungle.jpg'}')"></span><div><h3>${v.n}</h3><div class="latin">${v.l}</div><p>Water when ${v.dry}. ${v.light}. Feed every ${v.feed} days in the growing season.</p>${v.tox?`<span class="badge tox">${S.pet?'Toxic: keep away from pets and children':'Toxic if eaten'}</span>`:'<span class="badge ok">Pet safe</span>'}</div></div>`).join('');
+ if(lcat==='Propagation')h=Object.values(SP).filter(v=>v.pm.length&&(v.n+v.how).toLowerCase().includes(q)).map(v=>`<div class="lc np glass"><div><h3>${v.n}</h3><p><b>Methods:</b> ${v.pm.map(m=>METH[m].n).join(', ')} · roots in ${v.wk}</p><p>${v.how}</p></div></div>`).join('');
+ if(lcat==='Pests')h=PESTS.filter(x=>(x.n+x.s).toLowerCase().includes(q)).map(x=>`<div class="lc glass"><span class="la">${art(x.a)}</span><div><h3>${x.n}</h3><p><b>Signs:</b> ${x.s}</p><p><b>Treatment:</b> ${x.f}</p><p class="note" style="margin:0">${x.risk}</p></div></div>`).join('');
+ if(lcat==='Weeds')h=WEEDS.filter(x=>(x.n+x.l+x.s).toLowerCase().includes(q)).map(x=>`<div class="lc np glass"><div><h3>${x.n}</h3><div class="latin">${x.l}</div><p><b>Identify:</b> ${x.s}</p><p><b>Control:</b> ${x.f}</p></div></div>`).join('');
+ $('#lib').innerHTML=h||'<p class="lead">Nothing found. Suggest it below.</p>';
+ $('#sgList').innerHTML=S.sg.map(x=>`<div class="task glass card"><span class="thumb" style="background-image:url('img/default-plant.jpg')"></span><div><span class="tag">#${esc(x.type.toLowerCase())}</span><b>${esc(x.n)}</b><small>Waiting for review</small></div></div>`).join('');
+}
+
+// community
+const left=ms=>{const m=Math.max(0,Math.round(ms/60e3));return m>=60?`${Math.floor(m/60)} h ${m%60} min`:`${m} min`};
+function renderWall(){
+ const n=Date.now(),grow=S.plan==='grow';S.wall=S.wall.filter(w=>w.exp>n);
+ $('#wallTtl').innerHTML=`<option value="2">Disappears in 2 hours</option><option value="24"${grow?' selected':' disabled'}>Disappears in 24 hours${grow?'':' (Grow)'}</option>`;
+ $('#ttlNote').textContent=grow?'Grow member: your posts stay for 24 hours.':'Free posts stay for 2 hours. Grow members keep theirs for 24 hours.';
+ $('#wall').innerHTML=S.wall.map(w=>{const o=Math.max(.5,Math.min(1,(w.exp-n)/(3*3600e3)));return w.me?`<div class="msg me" style="opacity:${o}"><div class="bub"><p>${esc(w.t)}</p><small>You · disappears in ${left(w.exp-n)}</small></div></div>`:`<div class="msg" style="opacity:${o}"><span class="av" style="background:${esc(w.c)}">${esc(w.who[0])}</span><div class="bub glass"><b>${esc(w.who)}</b><p>${esc(w.t)}</p><small>Disappears in ${left(w.exp-n)}</small></div></div>`}).join('')||'<p class="lead">All quiet. Messages disappear on their own.</p>';
+}
+
+// profile
+function renderMe(){
+ const E=env();
+ $('#meLead').textContent=S.user?`Signed in as ${S.user}.`:"You're trying Tropiq without an account. Everything stays on this phone.";
+ $('#acct').innerHTML=S.user?`<h3>Account</h3><p style="margin:0 0 12px">Your plants will sync across devices once the backend is live.</p><button class="btn ghost" type="button" data-logout>Log out</button>`:`<h3>Save your garden</h3><p style="margin:0 0 12px">Create an account to sync plants, add friends and get push reminders.</p><button class="btn" type="button" data-login>Log in or sign up</button>`;
+ $('#climNow').textContent=`${cap(E.se)} · ${E.label} · outside ${E.out.t} °C, indoors ${E.in.est?'about '+E.in.t+' °C, '+E.in.h+'% (from your home answers)':E.in.t+' °C, '+E.in.h+'%'}`;
+ $('#gal').innerHTML=BGS.map(b=>`<button type="button" data-bg="${b.k}" aria-pressed="${S.bg===b.k}" style="background-image:url('img/${SEASBG[b.k==='auto'?E.se:b.k]}.jpg')"><span>${b.n}</span></button>`).join('')+(custom?`<button type="button" data-bg="custom" aria-pressed="${S.bg==='custom'}" style="background-image:url('${custom}')"><span>Your photo</span></button>`:'')+`<label for="bgUp">+ Upload your own<input id="bgUp" type="file" accept="image/*" hidden></label>`;
+ $('#planT').checked=S.plan==='grow';
+ $('#log').innerHTML=[...S.events].reverse().slice(0,40).map(e=>`<div><code>${fmt(e.t).slice(4)}</code><span><b style="color:var(--cream);font-weight:600">${e.type.replace(/([a-z])([A-Z])/g,'$1 $2')}</b>${e.plant&&P(e.plant)?' · '+esc(P(e.plant).name):''}${e.data.soil?' · soil '+e.data.soil:''}${e.data.t?' · '+esc(e.data.t):''}</span></div>`).join('');
+}
+function loginSheet(){openSheet(head('Log in')+`<form class="form" id="logF" style="margin:0;padding-top:0"><label>Your name<input id="lgN" required maxlength="24" autocomplete="given-name"></label><label>Email<input id="lgE" type="email" required autocomplete="email"></label><button class="btn" type="submit">Send me a sign-in link</button><p class="note" style="margin:0">Prototype: no email is sent and no account is created. It only shows your name in the app.</p></form>`)}
+
+// 3D tilt that follows the pointer
+const fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
+function tiltAll(){if(!fine)return;$$('.tilt:not([data-t])').forEach(el=>{el.dataset.t=1;el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`perspective(900px) rotateX(${(-y*10).toFixed(2)}deg) rotateY(${(x*12).toFixed(2)}deg) translateY(-4px)`});el.addEventListener('pointerleave',()=>{el.style.transform=''})})}
+
+function shrink(file,max,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};im.src=r.result};r.readAsDataURL(file)}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2400)}
+function hud(b,s){$('#hudB').textContent=b;$('#hudS').textContent=s;const el=$('#hudmsg');el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
+function go(v){view=v;$$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);$$('.dock .nb').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));window.scrollTo({top:0,behavior:'smooth'});tiltAll()}
+
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t||t.disabled)return;const d=t.dataset;
+ if(d.go){closeSheet();go(d.go)}
+ else if(d.close!==undefined)closeSheet();
+ else if(d.open)openPlant(d.open);
+ else if(d.water)waterSheet(d.water);
+ else if(d.soil){const p=P(d.id);if(d.soil==='wet'){emit('SoilStillWet',d.id,{soil:'wet'});toast('Skipped. Next reminder moved 2 days later.');openPlant(d.id)}else{emit('Watered',d.id,{soil:d.soil});closeSheet();hud('Watered',p.name+' · schedule updated')}}
+ else if(d.feed){emit('Fertilized',d.feed);closeSheet();hud('Fed',P(d.feed).name)}
+ else if(d.chg){const c=S.props.find(x=>x.id===d.chg);c.chg=Date.now();emit('WaterChanged',c.from,{});hud('Refreshed',SP[c.sp].n+' cuttings')}
+ else if(d.stage){const c=S.props.find(x=>x.id===d.stage);c.stage++;emit('StageAdvanced',c.from,{t:STAGES[c.stage]});hud('Level up',SP[c.sp].n+' · '+STAGES[c.stage])}
+ else if(d.pot){const c=S.props.find(x=>x.id===d.pot);c.stage=4;const np={id:'p'+uid(),sp:c.sp,name:SP[c.sp].n+' (cutting)',place:'pot',pot:12,mat:'plastic',drain:'good',light:'bright',area:1,learn:1,docX:1,added:Date.now()};S.plants.push(np);emit('PottedUp',np.id,{name:np.name});hud('New plant',np.name+' joined your garden')}
+ else if(d.startprop)propSheet(d.startprop);
+ else if(d.newprop!==undefined)propSheet();
+ else if(d.calfor){S.cal={all:false,ids:[d.calfor]};save();closeSheet();renderCal();go('cal')}
+ else if(d.calall!==undefined){S.cal={all:!S.cal.all,ids:S.cal.all?[]:S.cal.ids};if(!S.cal.all&&!S.cal.ids.length)S.cal.ids=S.plants.slice(0,1).map(p=>p.id);save();renderCal()}
+ else if(d.calp){const ids=S.cal.all?[]:S.cal.ids;S.cal={all:false,ids:ids.includes(d.calp)?ids.filter(x=>x!==d.calp):[...ids,d.calp]};if(!S.cal.ids.length)S.cal.all=true;save();renderCal()}
+ else if(d.mon){calM.setMonth(calM.getMonth()+(+d.mon));renderCal()}
+ else if(d.day){calDay=+d.day;renderCal()}
+ else if(d.dr){closeSheet();Object.assign(D,{pid:d.dr,sel:[],step:'pick',ans:{},q:0,cat:'Leaves'});renderDoc();go('doc')}
+ else if(d.del){if(d.sure){S.plants=S.plants.filter(p=>p.id!==d.del);emit('PlantRemoved',d.del);closeSheet();toast('Removed.')}else{d.sure=1;t.textContent='Tap again to remove'}}
+ else if(d.sense){const p=P(d.sense);p.moist=Math.round(15+Math.random()*50);p.stemp=Math.round(19+Math.random()*5);p.lux=Math.round(800+Math.random()*6000);emit('SensorReading',p.id,{moist:p.moist});openPlant(p.id);toast(p.moist<SP[p.sp].dryPct?'Soil is dry: water reminder due now.':'Soil moisture is fine.')}
+ else if(d.dpid){Object.assign(D,{pid:d.dpid,step:'pick',ans:{},q:0});renderDoc()}
+ else if(d.dcat){D.cat=d.dcat;renderDoc();tiltAll()}
+ else if(d.sym){const id=d.sym;D.sel=D.sel.includes(id)?D.sel.filter(x=>x!==id):[...D.sel,id];renderDoc();tiltAll()}
+ else if(d.run!==undefined){D.step='q';D.q=0;D.ans={};renderDoc();window.scrollTo({top:0,behavior:'smooth'})}
+ else if(d.ans!==undefined){const cur=queue()[D.q];(D.ans[cur.id]=D.ans[cur.id]||[])[cur.i]=+d.ans;D.q++;renderDoc()}
+ else if(d.dreset!==undefined){Object.assign(D,{sel:[],step:'pick',ans:{},q:0,cat:'Leaves'});renderDoc()}
+ else if(d.apply!==undefined){const p=P(D.pid),R=results(),top=R[0];const x=Math.min(1.6,Math.max(.7,R.reduce((a,r)=>a*r.x,1)));
+  emit('Diagnosed',D.pid,{t:top.t,sev:top.sev,x,pause:Math.max(0,...R.map(r=>r.pause||0)),check:Math.min(99,...R.map(r=>r.check||99))%99,prop:(R.find(r=>r.prop)||{}).prop});
+  if(R.some(r=>r.waterNow)){p.snooze=0;p.learn=Math.min(p.learn,.8)}if(R.some(r=>r.feedNow))p.feedPause=0;save();
+  hud('Plan updated',p.name+' · '+top.t);Object.assign(D,{sel:[],step:'pick',ans:{},q:0});render();go('home')}
+ else if(d.copy){const el=document.getElementById(d.copy);el.select();navigator.clipboard?.writeText(el.value).then(()=>toast('Copied'),()=>toast('Select the text and copy it'))}
+ else if(d.pcat){pcat=d.pcat;renderHome();tiltAll()}
+ else if(d.lcat){lcat=d.lcat;renderLib()}
+ else if(d.bg){S.bg=d.bg;save();render()}
+ else if(d.clim!==undefined)climSheet();
+ else if(d.cmode){S.clim.mode=d.cmode;climSheet()}
+ else if(d.hk){S.home[d.hk]=d.hv==='true'?true:d.hv==='false'?false:d.hv;save();render();climSheet();$('#sbox').scrollTop=$('#sbox').scrollHeight/2}
+ else if(d.csave!==undefined){const c=S.clim;if(c.mode==='loc')c.loc=$('#cLoc').value;else{c.season=$('#cSe').value;c.out=+$('#cOut').value||0;c.hum=+$('#cHum').value||50;c.rain=+$('#cRain').value||0}S.home.t=$('#hT').value;S.home.h=$('#hH').value;emit('ClimateChanged',null,{});closeSheet();toast('Climate saved. Schedules updated.')}
+ else if(d.login!==undefined)loginSheet();
+ else if(d.logout!==undefined){S.user=null;emit('LoggedOut')}
+ else if(t.id==='addBtn')addSheet();
+ else if(t.id==='vacBtn')vacSheet();
+ else if(t.id==='climBtn')climSheet();
+ else if(t.id==='reset'){if(d.sure){S=seed();S.started=true;save();render();toast('Demo reset.')}else{d.sure=1;t.textContent='Tap again to reset'}}
+ else if(t.id==='tryBtn'){S.started=true;save();$('#splash').classList.add('out')}
+ else if(t.id==='loginBtn'){S.started=true;save();$('#splash').classList.add('out');loginSheet()}
+});
+$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet')closeSheet()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeSheet()});
+document.addEventListener('change',e=>{
+ const t=e.target;
+ if(t.dataset.edit){const k=t.dataset.k;emit('PlantEdited',t.dataset.edit,{[k]:k==='pot'||k==='area'?Math.max(1,+t.value||1):t.value});openPlant(t.dataset.edit)}
+ if(t.dataset.name){const p=P(t.dataset.name),v=t.value.trim()||SP[p.sp].n;p.name=v;emit('PlantRenamed',p.id,{name:v});toast('Renamed to '+v)}
+ if(t.dataset.photo&&t.files[0]){const id=t.dataset.photo;shrink(t.files[0],800,u=>{P(id).photo=u;emit('PhotoChanged',id);openPlant(id)})}
+ if(t.id==='bgUp'&&t.files[0])shrink(t.files[0],1600,u=>{custom=u;try{localStorage.setItem(K+'.bg',u)}catch(e){toast('Photo too large to keep after closing')}S.bg='custom';save();render();toast('Background updated.')});
+ if(t.id==='aPlace')syncAdd();
+ if(t.id==='pFrom'){const p=P(t.value);$('#pM').innerHTML=SP[p.sp].pm.map(m=>`<option value="${m}">${METH[m].n}</option>`).join('');$('#pHow').textContent=`${SP[p.sp].how} Roots in ${SP[p.sp].wk}.`}
+ if(t.id==='petSafe'){S.pet=t.checked;save();render()}
+ if(t.id==='planT'){S.plan=t.checked?'grow':'free';save();render();toast(t.checked?'Previewing Grow':'Back on the free plan')}
+});
+document.addEventListener('input',e=>{
+ if(e.target.id==='libQ')renderLib();
+ if(e.target.id==='aPot')$('#aPotV').textContent=e.target.value;
+ if(e.target.id==='vD'){$('#vDV').textContent=e.target.value;vac(+e.target.value)}
+});
+document.addEventListener('submit',e=>{
+ e.preventDefault();const f=e.target;
+ if(f.id==='addF'){const sp=$('#aSp').value,p={id:'p'+uid(),sp,name:$('#aName').value.trim()||SP[sp].n,place:$('#aPlace').value,pot:+$('#aPot').value,area:Math.max(1,+$('#aArea').value||1),mat:'plastic',drain:$('#aDrain').value,light:$('#aLight').value,learn:1,docX:1,added:Date.now()};
+  const done=()=>{S.plants.push(p);emit('PlantAdded',p.id,{name:p.name});closeSheet();hud('New plant',p.name+' joined your garden')};const fl=$('#aPhoto').files[0];if(fl)shrink(fl,800,u=>{p.photo=u;done()});else done()}
+ if(f.id==='propF'){const p=P($('#pFrom').value),c={id:'c'+uid(),from:p.id,sp:p.sp,m:$('#pM').value,stage:0,count:Math.max(1,+$('#pN').value||1),start:Date.now(),chg:Date.now()};S.props.unshift(c);emit('PropagationStarted',p.id,{t:METH[c.m].n});closeSheet();pcat='Propagation';render();go('home');hud('Cuttings on',`${c.count} × ${SP[c.sp].n}`)}
+ if(f.id==='wallF'){const t=$('#wallT').value.trim();if(!t)return;const hrs=S.plan==='grow'?+$('#wallTtl').value:2;S.wall.unshift({id:uid(),me:1,who:S.user||'You',c:'#7ed957',t,exp:Date.now()+hrs*3600e3});$('#wallT').value='';emit('MessagePosted',null,{});toast(`Posted. It disappears in ${hrs} hours.`)}
+ if(f.id==='suggest'){S.sg.unshift({n:$('#sgName').value.trim(),type:$('#sgType').value});f.reset();emit('PestSuggested');toast('Thanks. Sent for review.')}
+ if(f.id==='logF'){S.user=$('#lgN').value.trim();emit('LoggedIn');closeSheet();toast('Welcome, '+S.user)}
+});
+setInterval(()=>{if(view==='wall')renderWall()},30e3);
+
+render();
+setTimeout(()=>{if(S.started)$('#splash').classList.add('out');else $('#spBtns').hidden=false},1700);
+}
+</script>
+</body>
+</html>
