@@ -12,6 +12,9 @@ A web app (prototype) for tracking plant care: watering, feeding, diagnosis and 
 - **Community:** messages disappear after 2 hours (free) or 24 hours (Grow).
 - **Event-driven:** every action is an event in a log. Schedules and plant health are worked out from that log.
 
+- **Grow guide:** what to sow, plant out and harvest each month for two climate zones (cold winters like Poland; summer rains like Eswatini). Warns when a new outdoor plant is out of season.
+- **Installable app (PWA):** add it to the home screen, it opens offline, and it can show today's tasks as a notification when opened.
+
 ## Run it
 It's a static site. Open `index.html` through any local server, e.g.
 
@@ -19,7 +22,7 @@ It's a static site. Open `index.html` through any local server, e.g.
 python -m http.server
 ```
 
-or turn on GitHub Pages (Settings → Pages → branch `main`, folder `/`).
+or turn on GitHub Pages (Settings → Pages → branch `main`, folder `/`). On the live https link, phones offer "Add to Home screen" / "Install app".
 
 ## Still prototype only
 - Weather and ESP32 sensor readings are simulated.

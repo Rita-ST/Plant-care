@@ -4,7 +4,8 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Tropiq plant care</title>
-<meta name="claude:search" content="A dark green plant care app prototype with full-screen photo backgrounds and a game-style heads-up display. It tracks houseplants, potted plants, garden beds and farm fields, reminds you to water, feed and check them, shows a care calendar per plant or for all plants, tracks propagation of cuttings, and runs a picture-based diagnosis by symptom category with a printable-style report. Similar to a plant tracker, plant doctor or garden calendar app.">
+<meta name="claude:search" content="A dark green plant care app prototype with full-screen photo backgrounds and a game-style heads-up display. It tracks houseplants, potted plants, garden beds and farm fields, reminds you to water, feed and check them, shows a care calendar per plant or for all plants, tracks propagation of cuttings, runs a picture-based diagnosis by symptom category with a printable-style report, and has a grow guide of what to plant each month by climate zone. Similar to a plant tracker, plant doctor or garden calendar app.">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#0e2b22"><link rel="apple-touch-icon" href="icons/icon-192.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=JetBrains+Mono:wght@500;700&family=Poppins:wght@400;500;600;700&family=Source+Serif+4:opsz,wght@8..60,600&display=swap" rel="stylesheet">
 <style>
@@ -99,6 +100,7 @@ button{cursor:pointer}
 .prop .ph{height:120px;border-radius:18px;background:center/cover;box-shadow:0 12px 20px -10px rgba(0,0,0,.8);position:relative;overflow:hidden}
 .prop .ph::after{content:"";position:absolute;left:0;right:0;bottom:0;height:40%;background:linear-gradient(transparent,rgba(108,196,255,.45))}
 .prop h3{font-size:18px}
+.cta{color:inherit;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:14px;align-items:center;padding:18px;border-radius:24px}.cta h3{font-size:19px}.cta p{margin:4px 0 0;color:var(--mut);font-size:14px}
 .sug{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 16px;border-radius:20px;margin-bottom:10px;border-left:4px solid var(--warn)}
 .sug b{display:block}.sug small{color:var(--mut)}
 </style>
@@ -112,6 +114,7 @@ button{cursor:pointer}
   <div class="sec"><h2>My garden</h2><span class="note">Sample plants to try it out</span></div>
   <div class="cats" id="pcats" role="group" aria-label="Garden categories"></div>
   <div id="gardenBody"></div>
+  <button class="cta glass card" type="button" data-growguide style="width:100%;text-align:left;margin-top:18px"><div><h3 id="growT">What can I grow now?</h3><p id="growS"></p></div><span class="btn sm">Open</span></button>
   <div class="sec"><h2>Today</h2><button class="btn ghost sm" id="vacBtn" type="button">Vacation mode</button></div>
   <div class="tasks" id="tasks"></div>
 </section>
@@ -211,6 +214,7 @@ textarea{width:100%;min-height:170px;border:1px solid var(--line);border-radius:
 .banner h2{font-size:32px}
 .search{width:100%;border:1px solid var(--line);border-radius:16px;padding:12px 16px;font-size:16px;margin-bottom:14px}
 .lib{display:grid;gap:12px}
+.yr{padding:12px;overflow-x:auto}.yrr{display:grid;grid-template-columns:96px repeat(12,minmax(14px,1fr));gap:3px;align-items:center;min-width:330px;margin-bottom:3px}.yrr span{font-size:13px;font-weight:600}.yrr i{height:16px;border-radius:4px;background:rgba(242,235,215,.07)}.yrr i.in{border:2px solid var(--lime);background:none}.yrr i.ou{background:var(--lime)}.yrr i.hv{background:var(--warn)}.yrr i.cur{outline:2px solid var(--cream);outline-offset:1px}.yrh i{background:none;height:auto;text-align:center;font:600 11px Poppins,sans-serif;font-style:normal;color:var(--mut)}.yrh i.cur{color:var(--cream);outline:0}
 .lc{display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;padding:12px;border-radius:22px;align-items:start}
 .lc.np{grid-template-columns:minmax(0,1fr);padding:16px}
 .lc .la{display:block;border-radius:16px;overflow:hidden;height:86px;background:center/cover}
@@ -298,6 +302,7 @@ select option{background:#0e2b22}
   <label class="toggle" style="margin-top:12px"><input type="checkbox" id="planT"> Preview as a Grow member</label>
   <p class="note" style="margin:0">Prices still to decide, with local pricing and mobile money in Eswatini.</p></div>
   <div class="pane glass"><h3>Event log</h3><p class="note" style="margin:-4px 0 10px">Every action is an event. Schedules and the calendar are worked out from this log.</p><div class="log" id="log"></div></div>
+  <div class="pane glass"><h3>Reminders</h3><p class="note" style="margin:-4px 0 12px">Get a phone notification with today's tasks when you open the app. Reminders that arrive while the app is closed need the backend.</p><button class="btn ghost" type="button" data-notify>Turn on reminders</button></div>
   <button class="btn ghost" type="button" id="reset">Reset demo data</button>
 </section>
 </main>
@@ -422,6 +427,47 @@ const SP={
  tomato:{n:'Tomato',l:'Solanum lycopersicum',days:3,feed:14,dry:'the soil starts to dry; keep it even',light:'Full sun',hum:'Any',temp:'18–32 °C',dryPct:45,tox:'Leaves and stems are toxic to pets.',fact:'Uneven watering causes blossom-end rot, the black patch on the fruit.',tender:true,pm:['water','soil'],how:'Root the side shoots you pinch out, in water or soil.',wk:'1–2 weeks'},
  maize:{n:'Maize',l:'Zea mays',days:5,feed:30,dry:'the top 5 cm are dry',light:'Full sun',hum:'Any',temp:'18–33 °C',dryPct:35,tox:'',fact:'Needs the most water at tasselling and silking. Missing water then costs grain.',tender:true,pm:[],how:'Grown from seed only.',wk:''}
 };
+const veg=(n,l,days,feed,fact,o={})=>Object.assign({n,l,days,feed,dry:'the top 3 cm are dry',light:'Full sun',hum:'Any',temp:'15–30 °C',dryPct:35,tox:'',fact,tender:true,pm:[],how:'Grown from seed.',wk:''},o);
+Object.assign(SP,{
+ lettuce:veg('Lettuce','Lactuca sativa',3,21,'Turns bitter in heat. Sow small batches every 3 weeks.',{temp:'10–24 °C',tender:false}),
+ spinach:veg('Spinach','Spinacia oleracea',3,21,'A cool-season crop; it runs to seed in long hot days.',{temp:'5–24 °C',tender:false}),
+ carrot:veg('Carrot','Daucus carota',4,30,'Sow where they will grow; carrots hate being transplanted.',{tender:false}),
+ potato:veg('Potato','Solanum tuberosum',5,30,'Pile soil over the stems as they grow so the tubers stay dark.',{tox:'Leaves, stems and green potatoes are toxic to pets and people.'}),
+ beans:veg('Beans','Phaseolus vulgaris',4,30,'Beans make their own nitrogen, so go easy on fertiliser.'),
+ peas:veg('Peas','Pisum sativum',4,30,'Give them something to climb.',{temp:'10–24 °C',tender:false}),
+ cabbage:veg('Cabbage','Brassica oleracea',4,21,'A cool-season crop; heat makes the heads split.',{temp:'10–24 °C',tender:false}),
+ onion:veg('Onion','Allium cepa',5,30,'Stop watering when the tops fall over, before harvest.',{tox:'Toxic to cats and dogs.',tender:false}),
+ garlic:veg('Garlic','Allium sativum',7,45,'Needs a cold spell to form proper bulbs.',{tox:'Toxic to cats and dogs.',tender:false}),
+ pumpkin:veg('Pumpkin','Cucurbita',4,21,'Water at the base in the morning to avoid mildew.'),
+ sweetpotato:veg('Sweet potato','Ipomoea batatas',6,45,'Loves heat; grown from rooted shoots called slips.',{pm:['water'],how:'Root slips (shoots) from a sweet potato in a jar of water.',wk:'2–3 weeks'}),
+ strawberry:veg('Strawberry','Fragaria × ananassa',3,21,'Runners make new plants for free.',{pm:['soil'],how:'Pin runner plantlets into small pots of soil; cut free once rooted.',wk:'3–4 weeks',tender:false}),
+ groundnut:veg('Groundnuts','Arachis hypogaea',6,45,'The flowers push down into the soil, where the nuts form.')
+});
+
+// grow guide: start indoors (i), sow or plant outside (o), harvest (h); months 1-12
+const ZONES={cold:{n:'Cold winters',ex:'Northern hemisphere, frost in winter, e.g. Poland'},sub:{n:'Summer rains, mild winters',ex:'Southern hemisphere, rains October to March, e.g. Eswatini middleveld and highveld'}};
+const GROW={
+ tomato:{cold:{i:[3,4],o:[5,6],h:[7,8,9],x:'Plant out only after the mid-May frosts.'},sub:{i:[7,8],o:[8,9,10,1,2],h:[11,12,1,2,3,4,5]}},
+ basil:{cold:{i:[3,4,5],o:[6],h:[6,7,8,9],x:'Hates cold; keep it inside until June.'},sub:{o:[9,10,11,12],h:[11,12,1,2,3,4]}},
+ maize:{cold:{o:[5],h:[8,9],x:'Sow after the mid-May frosts.'},sub:{o:[10,11,12],h:[3,4,5],x:'Plant when the rains start, usually October to November.'}},
+ lettuce:{cold:{i:[2,3],o:[4,5,6,7,8],h:[5,6,7,8,9,10]},sub:{o:[2,3,4,5,8,9],h:[4,5,6,7,10,11],x:'Best in the cooler months; shade it in summer.'}},
+ spinach:{cold:{o:[3,4,8,9],h:[5,6,10]},sub:{o:[2,3,4,5,6,7,8],h:[4,5,6,7,8,9,10]}},
+ carrot:{cold:{o:[4,5,6],h:[7,8,9,10]},sub:{o:[2,3,4,5,6,7,8],h:[5,6,7,8,9,10,11]}},
+ potato:{cold:{o:[4,5],h:[7,8,9]},sub:{o:[8,9,1,2],h:[11,12,4,5]}},
+ beans:{cold:{o:[5,6],h:[7,8,9]},sub:{o:[9,10,11,12,1],h:[11,12,1,2,3]}},
+ peas:{cold:{o:[3,4,5],h:[6,7]},sub:{o:[3,4,5],h:[6,7,8]}},
+ cabbage:{cold:{i:[3,4],o:[5,6],h:[7,8,9,10]},sub:{i:[2,3],o:[3,4,5],h:[6,7,8,9],x:'A winter crop here; summer heat splits the heads.'}},
+ onion:{cold:{o:[3,4],h:[7,8]},sub:{i:[3,4],o:[5,6],h:[9,10,11]}},
+ garlic:{cold:{o:[9,10],h:[7]},sub:{o:[3,4],h:[9,10]}},
+ pumpkin:{cold:{i:[4,5],o:[6],h:[9,10]},sub:{o:[9,10,11,12],h:[2,3,4,5]}},
+ sweetpotato:{sub:{o:[10,11,12],h:[3,4,5,6]}},
+ groundnut:{sub:{o:[10,11],h:[3,4]}},
+ strawberry:{cold:{o:[4,8],h:[6,7]},sub:{o:[3,4],h:[8,9,10,11,12]}},
+ rose:{cold:{o:[3,4,10,11],h:[6,7,8,9],x:'Bare-root roses go in while dormant.'},sub:{o:[6,7],h:[10,11,12,1,2,3,4],x:'Plant bare-root roses in winter.'}}
+};
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const months=a=>a.map(m=>MON[m-1]).join(', ');
+const zone=()=>S.clim.mode==='loc'?(LOCS[S.clim.loc].lat<0?'sub':'cold'):(S.clim.zone||'cold');
 const METH={water:{n:'Water',chg:5,act:'Change the water'},moss:{n:'Sphagnum moss',chg:4,act:'Check moss is moist'},soil:{n:'Soil',chg:3,act:'Check soil moisture'},leaf:{n:'Leaf cuttings',chg:5,act:'Check soil moisture'},division:{n:'Division',chg:4,act:'Check soil moisture'}};
 const STAGES=['Cutting taken','Rooting','Roots 2–5 cm','Ready to pot','Potted'];
 const LOCS={waw:{n:'Warsaw',full:'Warsaw, Poland',lat:52.2,out:{t:1,h:86,rain:3},in:{t:21,h:36}},mbb:{n:'Mbabane',full:'Mbabane, Eswatini',lat:-26.3,out:{t:29,h:62,rain:14},in:{t:26,h:55}}};
@@ -561,6 +607,7 @@ function care(p,now=Date.now()){
  if(p.sensor&&p.moist!=null&&p.moist<sp.dryPct)next=Math.min(next,now);
  if(out&&E.out.t<=4)alerts.push(sp.tender?`Frost risk at ${E.out.t} °C. ${gr?'Cover it with fleece':'Bring it inside or cover it'}.`:`Dormant at ${E.out.t} °C. Water only if the soil is dry and not frozen.`);
  if(out&&E.out.t>=28&&sp.tender)alerts.push(`Heat at ${E.out.t} °C: water early in the morning${gr?' and mulch the soil':' and shade it in the afternoon'}.`);
+ {const g=(GROW[p.sp]||{})[zone()],m=new Date(now).getMonth()+1;if(out&&now-p.added<21*DAY){if(GROW[p.sp]&&!g)alerts.push(`${sp.n} is not suited to your climate zone.`);else if(g&&!g.o.some(x=>x===m||x%12+1===m)&&!g.h.includes(m))alerts.push(`Out of season here: plant ${sp.n.toLowerCase()} outside in ${months(g.o)}.`)}}
  if(!gr&&p.drain==='none')alerts.push('No drainage hole: water pools and rots roots. Use smaller amounts or repot into a pot with a hole.');
  if(!out&&w.h<40&&/60|50/.test(sp.hum))alerts.push(`Air is dry (${w.h}%) for a plant that likes ${sp.hum}. Watch for spider mites.`);
  let amt;
@@ -602,7 +649,7 @@ function calItems(from,to,ids){
 }
 
 // render
-let view='home',pcat='All',lcat='Plants',calM=new Date(),calDay=sod(Date.now());calM.setDate(1);
+let view='home',pcat='All',lcat='Grow guide',calM=new Date(),calDay=sod(Date.now());calM.setDate(1);
 function bg(){const E=env();if(S.bg==='custom'&&custom)return custom;const k=S.bg==='auto'||S.bg==='custom'?SEASBG[E.se]:SEASBG[S.bg];return 'img/'+k+'.jpg'}
 function render(){
  const E=env(),src=`url("${bg()}")`;
@@ -645,6 +692,7 @@ function renderHome(){
   $('#gardenBody').innerHTML=`<div class="grid">${list.map(p=>{const c=care(p);return `<button class="pc tilt" data-open="${p.id}" type="button" style="background-image:url('${esc(photo(p))}')"><span class="kind badge dk">${placeLabel(p)}</span><span class="hp">${mini(c.hp)}</span><span class="in"><b>${esc(p.name)}</b><small>${SP[p.sp].n!==p.name?SP[p.sp].n+' · ':''}${c.state}</small><br><span class="badge ${c.due<=0?'due':''}">${c.due<=0?'Water '+(c.due<0?'now':'today'):'Water '+rel(c.due)}</span></span></button>`}).join('')}<button class="addc" id="addBtn" type="button">+ Add ${pcat==='Farm'?'a field':pcat==='Garden'?'a bed':'a plant'}</button></div>`;
  }
  const T=tasks();
+ {const z=zone(),m=new Date().getMonth()+1,n=Object.entries(GROW).filter(([k,v])=>v[z]&&((v[z].i||[]).includes(m)||v[z].o.includes(m)));$('#growT').textContent=`What can I grow in ${MON[m-1]}?`;$('#growS').textContent=n.length?`${n.length} crops to start now in your region: ${n.slice(0,4).map(([k])=>SP[k].n).join(', ')}${n.length>4?'…':''}`:'Nothing to sow this month. See what is coming up.'}
  $('#tasks').innerHTML=T.length?T.map(t=>`<div class="task glass card${t.warn?' warn':''}"><span class="thumb" style="background-image:url('${esc(t.img)}')"></span><div><span class="tag">#${t.tag}</span><b>${t.h}</b><small>${t.sub}</small></div>${t.k==='open'?`<button class="btn ghost sm" data-open="${t.id}" type="button">View</button>`:`<button class="chk" type="button" data-${t.k}="${t.id}" aria-label="Mark done"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><path d="m5 12 5 5 9-10"/></svg></button>`}</div>`).join(''):`<div class="task glass card"><span class="thumb" style="background-image:url('img/jungle.jpg')"></span><div><b>All caught up</b><small>Every plant is on schedule.</small></div></div>`;
 }
 
@@ -692,8 +740,8 @@ function openPlant(id){
  <button class="btn ghost sm" type="button" data-del="${id}" style="margin-top:16px">Remove</button></div>`);
 }
 function waterSheet(id){const p=P(id),c=care(p);openSheet(head('Water '+esc(p.name))+`<div class="sin"><p style="margin-top:0">Before you water, push a finger into the soil. How does it feel?</p><div class="opts"><button class="opt" type="button" data-soil="dry" data-id="${id}">Dry, so I gave ${c.amt}</button><button class="opt" type="button" data-soil="damp" data-id="${id}">A bit damp, I watered anyway</button><button class="opt" type="button" data-soil="wet" data-id="${id}">Still wet, I skipped it</button></div><p class="note">Your answer tunes the schedule: wet soil moves the next reminder later, dry soil early brings it sooner.</p></div>`)}
-function addSheet(){const pl={Indoor:'indoor',Pots:'pot',Garden:'garden',Farm:'farm'}[pcat]||'indoor';
- openSheet(head('Add a plant')+`<form class="form" id="addF" style="margin:0;padding-top:0"><label>Plant<select id="aSp">${Object.entries(SP).map(([k,v])=>`<option value="${k}">${v.n}${v.tox&&S.pet?' (toxic to pets)':''}</option>`).join('')}</select></label><label>Where it grows<select id="aPlace">${PL_OPTS.map(([v,t])=>`<option value="${v}"${v===pl?' selected':''}>${t}</option>`).join('')}</select></label><label>Name (optional)<input id="aName" maxlength="28" placeholder="Uses the plant's name if empty"></label><label>Photo (optional)<input id="aPhoto" type="file" accept="image/*"></label><label id="aPotL">Pot diameter: <span id="aPotV">17</span> cm<input id="aPot" type="range" min="8" max="50" value="17"></label><label id="aAreaL" hidden>Area, m²<input id="aArea" type="number" min="1" value="10"></label><div class="two"><label>Drainage<select id="aDrain"><option value="good">Drains well</option><option value="slow">Drains slowly</option><option value="none">No drainage</option></select></label><label>Light<select id="aLight"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="bright">Bright indirect</option><option value="sun">Direct sun</option></select></label></div><button class="btn" type="submit">Add</button></form>`);syncAdd()}
+function addSheet(spk,plc){const pl=plc||{Indoor:'indoor',Pots:'pot',Garden:'garden',Farm:'farm'}[pcat]||'indoor';
+ openSheet(head('Add a plant')+`<form class="form" id="addF" style="margin:0;padding-top:0"><label>Plant<select id="aSp">${Object.entries(SP).map(([k,v])=>`<option value="${k}"${k===spk?' selected':''}>${v.n}${v.tox&&S.pet?' (toxic to pets)':''}</option>`).join('')}</select></label><label>Where it grows<select id="aPlace">${PL_OPTS.map(([v,t])=>`<option value="${v}"${v===pl?' selected':''}>${t}</option>`).join('')}</select></label><label>Name (optional)<input id="aName" maxlength="28" placeholder="Uses the plant's name if empty"></label><label>Photo (optional)<input id="aPhoto" type="file" accept="image/*"></label><label id="aPotL">Pot diameter: <span id="aPotV">17</span> cm<input id="aPot" type="range" min="8" max="50" value="17"></label><label id="aAreaL" hidden>Area, m²<input id="aArea" type="number" min="1" value="10"></label><div class="two"><label>Drainage<select id="aDrain"><option value="good">Drains well</option><option value="slow">Drains slowly</option><option value="none">No drainage</option></select></label><label>Light<select id="aLight"><option value="low">Low</option><option value="medium" selected>Medium</option><option value="bright">Bright indirect</option><option value="sun">Direct sun</option></select></label></div><button class="btn" type="submit">Add</button></form>`);syncAdd()}
 function syncAdd(){const g=['garden','farm'].includes($('#aPlace').value);$('#aPotL').hidden=g;$('#aAreaL').hidden=!g}
 function propSheet(pid){
  const ps=S.plants.filter(p=>SP[p.sp].pm.length);const p=P(pid)||ps[0];
@@ -706,7 +754,7 @@ function climSheet(){
  <h3 class="sh" style="margin-top:0">Outside</h3>
  <div class="mode"><button type="button" data-cmode="loc" aria-pressed="${c.mode==='loc'}">Use a location</button><button type="button" data-cmode="manual" aria-pressed="${c.mode==='manual'}">Enter it myself</button></div>
  ${c.mode==='loc'?`<label class="field">Location<select id="cLoc">${Object.entries(LOCS).map(([k,v])=>`<option value="${k}"${k===c.loc?' selected':''}>${v.full}</option>`).join('')}</select></label><p class="note">The season follows the hemisphere: December is winter in Warsaw and summer in Eswatini.</p>`
- :`<div class="two"><label class="field">Season<select id="cSe">${['spring','summer','autumn','winter'].map(s=>`<option value="${s}"${s===c.season?' selected':''}>${cap(s)}</option>`).join('')}</select></label><label class="field">Average this week, °C<input id="cOut" type="number" value="${c.out}"></label><label class="field">Humidity, %<input id="cHum" type="number" value="${c.hum}"></label><label class="field">Rain, last 2 days, mm<input id="cRain" type="number" value="${c.rain}"></label></div>`}
+ :`<div class="two"><label class="field">Season<select id="cSe">${['spring','summer','autumn','winter'].map(s=>`<option value="${s}"${s===c.season?' selected':''}>${cap(s)}</option>`).join('')}</select></label><label class="field">Average this week, °C<input id="cOut" type="number" value="${c.out}"></label><label class="field">Humidity, %<input id="cHum" type="number" value="${c.hum}"></label><label class="field">Rain, last 2 days, mm<input id="cRain" type="number" value="${c.rain}"></label></div><label class="field" style="margin-top:10px">Climate zone (for the grow guide)<select id="cZone">${Object.entries(ZONES).map(([k,v])=>`<option value="${k}"${k===(c.zone||'cold')?' selected':''}>${v.n}</option>`).join('')}</select></label>`}
  <h3 class="sh">Your home</h3>
  <p class="note" style="margin:0 0 10px">Answer for the room where your indoor plants live. Warm, dry rooms dry the soil faster, so watering comes sooner. Heaters and air conditioning also dry the air, which browns leaf tips and invites spider mites.</p>
  <div class="field">Heating in cold months${seg('heat',[['on','Heater on'],['off','No heating']])}</div>
@@ -775,14 +823,31 @@ Ask me up to 3 follow-up questions if needed. Then give: 1) the most likely caus
 // library
 function renderLib(){
  $('#petSafe').checked=!!S.pet;
- $('#lcats').innerHTML=['Plants','Propagation','Pests','Weeds'].map(c=>`<button class="cat" type="button" data-lcat="${c}" aria-pressed="${c===lcat}">${c}</button>`).join('');
+ $('#lcats').innerHTML=['Grow guide','Plants','Propagation','Pests','Weeds'].map(c=>`<button class="cat" type="button" data-lcat="${c}" aria-pressed="${c===lcat}">${c}</button>`).join('');
  const q=($('#libQ').value||'').toLowerCase();let h='';
+ if(lcat==='Grow guide')h=growGuide();
  if(lcat==='Plants')h=Object.values(SP).filter(v=>(v.n+v.l).toLowerCase().includes(q)).map(v=>`<div class="lc glass"><span class="la" style="background-image:url('${v.n==='Maize'?'img/farm.jpg':v.n==='Rose'?'img/spring.jpg':'img/jungle.jpg'}')"></span><div><h3>${v.n}</h3><div class="latin">${v.l}</div><p>Water when ${v.dry}. ${v.light}. Feed every ${v.feed} days in the growing season.</p>${v.tox?`<span class="badge tox">${S.pet?'Toxic: keep away from pets and children':'Toxic if eaten'}</span>`:'<span class="badge ok">Pet safe</span>'}</div></div>`).join('');
  if(lcat==='Propagation')h=Object.values(SP).filter(v=>v.pm.length&&(v.n+v.how).toLowerCase().includes(q)).map(v=>`<div class="lc np glass"><div><h3>${v.n}</h3><p><b>Methods:</b> ${v.pm.map(m=>METH[m].n).join(', ')} · roots in ${v.wk}</p><p>${v.how}</p></div></div>`).join('');
  if(lcat==='Pests')h=PESTS.filter(x=>(x.n+x.s).toLowerCase().includes(q)).map(x=>`<div class="lc glass"><span class="la">${art(x.a)}</span><div><h3>${x.n}</h3><p><b>Signs:</b> ${x.s}</p><p><b>Treatment:</b> ${x.f}</p><p class="note" style="margin:0">${x.risk}</p></div></div>`).join('');
  if(lcat==='Weeds')h=WEEDS.filter(x=>(x.n+x.l+x.s).toLowerCase().includes(q)).map(x=>`<div class="lc np glass"><div><h3>${x.n}</h3><div class="latin">${x.l}</div><p><b>Identify:</b> ${x.s}</p><p><b>Control:</b> ${x.f}</p></div></div>`).join('');
  $('#lib').innerHTML=h||'<p class="lead">Nothing found. Suggest it below.</p>';
  $('#sgList').innerHTML=S.sg.map(x=>`<div class="task glass card"><span class="thumb" style="background-image:url('img/default-plant.jpg')"></span><div><span class="tag">#${esc(x.type.toLowerCase())}</span><b>${esc(x.n)}</b><small>Waiting for review</small></div></div>`).join('');
+}
+
+function growGuide(){
+ const z=S.gz||zone(),m=new Date().getMonth()+1,nm=m%12+1,q=($('#libQ').value||'').toLowerCase();
+ const list=Object.entries(GROW).filter(([k,v])=>v[z]&&SP[k].n.toLowerCase().includes(q));
+ const now=list.filter(([k,v])=>(v[z].i||[]).includes(m)||v[z].o.includes(m)),soon=list.filter(([k,v])=>!now.some(n=>n[0]===k)&&((v[z].i||[]).includes(nm)||v[z].o.includes(nm)));
+ const act=g=>[(g.i||[]).includes(m)?'Start indoors in trays':'',g.o.includes(m)?'Sow or plant outside':''].filter(Boolean).join(' · ');
+ return `<div class="cats" style="padding-bottom:6px">${Object.entries(ZONES).map(([k,v])=>`<button class="cat" type="button" data-gz="${k}" aria-pressed="${k===z}">${v.n}</button>`).join('')}</div><p class="note" style="margin:0 0 14px">${ZONES[z].ex}. ${S.gz?'':'Picked from your climate settings.'}</p>
+ <h3 style="font-size:20px;margin-bottom:10px">Plant now · ${MON[m-1]}</h3>
+ ${now.map(([k,v])=>{const g=v[z];return `<div class="sug glass card" style="border-left-color:var(--lime)"><div><b>${SP[k].n}</b><small>${act(g)}. Harvest ${months(g.h)}.${g.x?' '+g.x:''}${SP[k].tox?' Toxic to pets.':''}</small></div><button class="btn sm" type="button" data-addcrop="${k}">Add</button></div>`}).join('')||'<p class="note">Nothing to sow this month. Plan ahead with the year below.</p>'}
+ ${soon.length?`<h3 style="font-size:18px;margin:18px 0 10px">Get ready for ${MON[nm-1]}</h3><p class="note" style="margin:0">${soon.map(([k])=>SP[k].n).join(', ')}</p>`:''}
+ <h3 style="font-size:20px;margin:22px 0 10px">The whole year</h3>
+ <div class="glass card yr"><div class="yrr yrh"><span></span>${MON.map((x,j)=>`<i class="${j+1===m?'cur':''}">${x[0]}</i>`).join('')}</div>${list.map(([k,v])=>{const g=v[z];return `<div class="yrr"><span>${SP[k].n}</span>${MON.map((x,j)=>{const n=j+1,c=g.h.includes(n)?'hv':g.o.includes(n)?'ou':(g.i||[]).includes(n)?'in':'';return `<i class="${c}${n===m?' cur':''}" title="${x}"></i>`}).join('')}</div>`}).join('')}
+ <div class="key" style="margin-top:12px"><span><i style="border:2px solid var(--lime)"></i>Start indoors</span><span><i style="background:var(--lime)"></i>Sow or plant outside</span><span><i style="background:var(--warn)"></i>Harvest</span></div></div>
+ <div class="teach" style="margin-top:14px"><b>Indoor plants</b> don't need a season to start, but buying, repotting and taking cuttings work best in spring and summer (${z==='sub'?'September to February':'March to August'}).</div>
+ <p class="note">A general guide. Frost dates and rains vary year to year and by valley; your local agricultural extension office knows your area best.</p>`;
 }
 
 // community
@@ -811,6 +876,8 @@ const fine=matchMedia('(hover:hover) and (pointer:fine)').matches;
 function tiltAll(){if(!fine)return;$$('.tilt:not([data-t])').forEach(el=>{el.dataset.t=1;el.addEventListener('pointermove',e=>{const r=el.getBoundingClientRect(),x=(e.clientX-r.left)/r.width-.5,y=(e.clientY-r.top)/r.height-.5;el.style.transform=`perspective(900px) rotateX(${(-y*10).toFixed(2)}deg) rotateY(${(x*12).toFixed(2)}deg) translateY(-4px)`});el.addEventListener('pointerleave',()=>{el.style.transform=''})})}
 
 function shrink(file,max,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,max/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*s);c.height=Math.round(im.height*s);c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};im.src=r.result};r.readAsDataURL(file)}
+function enableNotify(){try{if(!('Notification' in window)){toast('This browser cannot show notifications here');return}Notification.requestPermission().then(r=>{toast(r==='granted'?'Reminders on':'Notifications were blocked');if(r==='granted')notifyDue(true)}).catch(()=>toast('Notifications are not allowed in this preview'))}catch(e){toast('Notifications are not allowed in this preview')}}
+function notifyDue(force){try{if(!('Notification' in window)||Notification.permission!=='granted')return;const k=K+'.notified',d=String(sod(Date.now()));if(!force&&localStorage.getItem(k)===d)return;const T=tasks().filter(t=>t.k!=='open');if(!T.length)return;const body=T.slice(0,4).map(t=>t.h.replace(/&amp;/g,'&')).join('\n')+(T.length>4?`\n+${T.length-4} more`:'');const title='Tropiq · '+T.length+' tasks today';const show=r=>r?r.showNotification(title,{body,icon:'icons/icon-192.png',tag:'today'}):new Notification(title,{body});(navigator.serviceWorker&&navigator.serviceWorker.getRegistration?navigator.serviceWorker.getRegistration().then(show):Promise.resolve(show())).catch(()=>{});localStorage.setItem(k,d)}catch(e){}}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2400)}
 function hud(b,s){$('#hudB').textContent=b;$('#hudS').textContent=s;const el=$('#hudmsg');el.classList.remove('on');void el.offsetWidth;el.classList.add('on')}
 function go(v){view=v;$$('.view').forEach(s=>s.hidden=s.id!=='v-'+v);$$('.dock .nb').forEach(b=>b.dataset.go===v?b.setAttribute('aria-current','page'):b.removeAttribute('aria-current'));window.scrollTo({top:0,behavior:'smooth'});tiltAll()}
@@ -849,11 +916,15 @@ document.addEventListener('click',e=>{
  else if(d.copy){const el=document.getElementById(d.copy);el.select();navigator.clipboard?.writeText(el.value).then(()=>toast('Copied'),()=>toast('Select the text and copy it'))}
  else if(d.pcat){pcat=d.pcat;renderHome();tiltAll()}
  else if(d.lcat){lcat=d.lcat;renderLib()}
+ else if(d.gz){S.gz=d.gz===zone()?null:d.gz;save();renderLib()}
+ else if(d.growguide!==undefined){lcat='Grow guide';renderLib();go('learn')}
+ else if(d.addcrop){addSheet(d.addcrop,d.addcrop==='maize'||d.addcrop==='groundnut'?'farm':'garden')}
+ else if(d.notify!==undefined){enableNotify()}
  else if(d.bg){S.bg=d.bg;save();render()}
  else if(d.clim!==undefined)climSheet();
  else if(d.cmode){S.clim.mode=d.cmode;climSheet()}
  else if(d.hk){S.home[d.hk]=d.hv==='true'?true:d.hv==='false'?false:d.hv;save();render();climSheet();$('#sbox').scrollTop=$('#sbox').scrollHeight/2}
- else if(d.csave!==undefined){const c=S.clim;if(c.mode==='loc')c.loc=$('#cLoc').value;else{c.season=$('#cSe').value;c.out=+$('#cOut').value||0;c.hum=+$('#cHum').value||50;c.rain=+$('#cRain').value||0}S.home.t=$('#hT').value;S.home.h=$('#hH').value;emit('ClimateChanged',null,{});closeSheet();toast('Climate saved. Schedules updated.')}
+ else if(d.csave!==undefined){const c=S.clim;if(c.mode==='loc')c.loc=$('#cLoc').value;else{c.season=$('#cSe').value;c.out=+$('#cOut').value||0;c.hum=+$('#cHum').value||50;c.rain=+$('#cRain').value||0;c.zone=$('#cZone').value}S.gz=null;S.home.t=$('#hT').value;S.home.h=$('#hH').value;emit('ClimateChanged',null,{});closeSheet();toast('Climate saved. Schedules updated.')}
  else if(d.login!==undefined)loginSheet();
  else if(d.logout!==undefined){S.user=null;emit('LoggedOut')}
  else if(t.id==='addBtn')addSheet();
@@ -893,6 +964,7 @@ document.addEventListener('submit',e=>{
 setInterval(()=>{if(view==='wall')renderWall()},30e3);
 
 render();
+try{if('serviceWorker' in navigator&&location.protocol==='https:'&&window.self===window.top)navigator.serviceWorker.register('sw.js').then(()=>notifyDue()).catch(()=>{});else notifyDue()}catch(e){}
 setTimeout(()=>{if(S.started)$('#splash').classList.add('out');else $('#spBtns').hidden=false},1700);
 }
 </script>
