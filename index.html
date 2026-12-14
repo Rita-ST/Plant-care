@@ -296,7 +296,7 @@ select option{background:#0e2b22}
   <div class="pane glass"><h3>Climate</h3><p class="note" id="climNow" style="margin:-4px 0 12px"></p><button class="btn ghost" type="button" data-clim>Change climate</button></div>
   <div class="pane glass"><h3>Free during launch</h3><p style="margin:-4px 0 10px">Every feature is free while Tropiq is new: unlimited plants and cuttings, calendar, diagnosis, grow guide, community posts that last up to 24 hours, and vacation mode.</p><p class="note" style="margin:0">Coming later: accounts that sync between phones, reminders while the app is closed, ESP32 sensors and friends and groups.</p></div>
   <div class="pane glass"><h3>Privacy</h3><p style="margin:-4px 0 10px">Your plants, photos and notes stay in this browser on this device. Nothing is sent to a server yet.</p><a class="btn ghost sm" href="privacy.html" style="text-decoration:none;display:inline-flex;align-items:center">Read the privacy policy</a></div>
-  <div class="pane glass"><h3>Event log</h3><p class="note" style="margin:-4px 0 10px">Every action is an event. Schedules and the calendar are worked out from this log.</p><div class="log" id="log"></div></div>
+
   <div class="pane glass"><h3>Reminders</h3><p class="note" style="margin:-4px 0 12px">Get a phone notification with today's tasks when you open the app. Reminders that arrive while the app is closed need the backend.</p><button class="btn ghost" type="button" data-notify>Turn on reminders</button></div>
   <button class="btn ghost" type="button" id="reset">Reset demo data</button>
 </section>
@@ -716,7 +716,7 @@ const PL_OPTS=[['indoor','Indoor'],['pot','Pot (balcony, patio)'],['garden','Gar
 function openPlant(id){
  const p=P(id);if(!p)return;const c=care(p),sp=SP[p.sp];
  const why=c.F.map(f=>{const d=Math.min(1,Math.abs(f.x-1)/.8)*50,cl=f.x>1?'var(--blue)':'var(--lime)';return `<div><span>${esc(f.lab)}</span><em style="color:${cl}">${f.x>1?'+':'−'}${Math.round(Math.abs(f.x-1)*100)}%</em><span class="wb"><i style="${f.x>1?'left:50%':'right:50%'};width:${d}%;background:${cl}"></i></span></div>`}).join('');
- const hist=[...evOf(id)].reverse().slice(0,8).map(e=>`<div>${fmt(e.t)} · <b style="color:var(--cream);font-weight:600">${e.type.replace(/([a-z])([A-Z])/g,'$1 $2')}</b>${e.data.soil?' · soil was '+e.data.soil:''}${e.data.t?' · '+esc(e.data.t):''}</div>`).join('');
+
  const sens=p.sensor?`<div class="sensor"><div class="stat" style="margin:0 0 10px"><div><b class="hud">${p.moist??42}%</b><small>Soil moisture</small></div><div><b class="hud">${p.stemp??env().in.t} °C</b><small>Air</small></div><div><b class="hud">${p.lux??3200}</b><small>Lux</small></div></div><button class="btn sm" type="button" data-sense="${id}">Simulate a new reading</button><p class="note" style="margin:8px 0 0">Simulated. A real ESP32 posts every 30 minutes, and dry soil triggers a reminder right away.</p></div>`:`<div class="teach">No sensor yet. Pair an ESP32 with a soil-moisture sensor to replace estimates with real readings (coming soon).</div>`;
  const size=ground(p)?`<label class="field">Area, m²<input type="number" min="1" value="${p.area}" data-edit="${p.id}" data-k="area"></label>`:sel('pot',p,'Pot diameter',[8,10,12,14,17,20,24,30,40,50].map(v=>[v,v+' cm']))+sel('mat',p,'Pot material',[['plastic','Plastic'],['glazed','Glazed ceramic'],['terracotta','Terracotta'],['fabric','Fabric grow bag']]);
  openSheet(head(SP[p.sp].n)+`<div class="cover tilt" style="background-image:url('${esc(photo(p))}')">${mini(c.hp)}<label class="glass" for="ph-${id}">Change photo</label><input type="file" accept="image/*" id="ph-${id}" data-photo="${id}"></div>
@@ -731,7 +731,7 @@ function openPlant(id){
  <h3 class="sh">Sensor</h3>${sens}
  <h3 class="sh">Where it grows</h3>
  <div class="two">${sel('place',p,'Placement',PL_OPTS)}${size}${sel('drain',p,ground(p)?'Soil':'Drainage',ground(p)?[['good','Drains well'],['slow','Heavy, clay'],['none','Waterlogged']]:[['good','Hole, drains fast'],['slow','Hole, drains slowly'],['none','No hole']])}${sel('light',p,'Light',[['low','Low'],['medium','Medium'],['bright','Bright indirect'],['sun','Direct sun']])}</div>
- <h3 class="sh">History</h3><div class="hist">${hist}</div>
+ <button class="btn ghost" type="button" data-calfor="${id}" style="margin-top:18px;width:100%">See everything done for ${esc(p.name)} in the calendar</button>
  <button class="btn ghost sm" type="button" data-del="${id}" style="margin-top:16px">Remove</button></div>`);
 }
 function waterSheet(id){const p=P(id),c=care(p);openSheet(head('Water '+esc(p.name))+`<div class="sin"><p style="margin-top:0">Before you water, push a finger into the soil. How does it feel?</p><div class="opts"><button class="opt" type="button" data-soil="dry" data-id="${id}">Dry, so I gave ${c.amt}</button><button class="opt" type="button" data-soil="damp" data-id="${id}">A bit damp, I watered anyway</button><button class="opt" type="button" data-soil="wet" data-id="${id}">Still wet, I skipped it</button></div><p class="note">Your answer tunes the schedule: wet soil moves the next reminder later, dry soil early brings it sooner.</p></div>`)}
@@ -861,7 +861,7 @@ function renderMe(){
  $('#acct').innerHTML=S.user?`<h3>Account</h3><p style="margin:0 0 12px">Your plants will sync across devices once the backend is live.</p><button class="btn ghost" type="button" data-logout>Log out</button>`:`<h3>Save your garden</h3><p style="margin:0 0 12px">Accounts that sync your plants between phones are coming soon. For now, everything is saved on this device.</p><button class="btn" type="button" data-login>Log in or sign up</button>`;
  $('#climNow').textContent=`${cap(E.se)} · ${E.label} · outside ${E.out.t} °C, indoors ${E.in.est?'about '+E.in.t+' °C, '+E.in.h+'% (from your home answers)':E.in.t+' °C, '+E.in.h+'%'}`;
  $('#gal').innerHTML=BGS.map(b=>`<button type="button" data-bg="${b.k}" aria-pressed="${S.bg===b.k}" style="background-image:url('img/${SEASBG[b.k==='auto'?E.se:b.k]}.jpg')"><span>${b.n}</span></button>`).join('')+(custom?`<button type="button" data-bg="custom" aria-pressed="${S.bg==='custom'}" style="background-image:url('${custom}')"><span>Your photo</span></button>`:'')+`<label for="bgUp">+ Upload your own<input id="bgUp" type="file" accept="image/*" hidden></label>`;
- $('#log').innerHTML=[...S.events].reverse().slice(0,40).map(e=>`<div><code>${fmt(e.t).slice(4)}</code><span><b style="color:var(--cream);font-weight:600">${e.type.replace(/([a-z])([A-Z])/g,'$1 $2')}</b>${e.plant&&P(e.plant)?' · '+esc(P(e.plant).name):''}${e.data.soil?' · soil '+e.data.soil:''}${e.data.t?' · '+esc(e.data.t):''}</span></div>`).join('');
+
 }
 function loginSheet(){openSheet(head('Log in')+`<form class="form" id="logF" style="margin:0;padding-top:0"><label>Your name<input id="lgN" required maxlength="24" autocomplete="given-name"></label><label>Email<input id="lgE" type="email" required autocomplete="email"></label><button class="btn" type="submit">Send me a sign-in link</button><p class="note" style="margin:0">Prototype: no email is sent and no account is created. It only shows your name in the app.</p></form>`)}
 
